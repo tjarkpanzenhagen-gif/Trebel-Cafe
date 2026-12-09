@@ -45,7 +45,7 @@ export default function ReservierungForm() {
   }
 
   const inputClass =
-    "w-full border border-sand rounded-xl px-4 py-3 font-dm text-sm bg-cream focus:outline-none focus:border-terracotta transition-colors";
+    "w-full border border-sand rounded-xl px-4 py-3 font-dm text-sm bg-cream focus:outline-none focus:border-terracotta focus-visible:ring-2 focus-visible:ring-terracotta transition-colors";
 
   if (status === "success") {
     return (
@@ -54,7 +54,7 @@ export default function ReservierungForm() {
           <span className="text-2xl text-sage">✓</span>
         </div>
         <h3 className="font-playfair text-2xl text-espresso">Anfrage gesendet</h3>
-        <p className="font-dm text-sm text-espresso/60 max-w-xs mx-auto">
+        <p className="font-dm text-sm text-espresso/70 max-w-xs mx-auto">
           Wir haben Ihre Reservierungsanfrage erhalten und melden uns schnellstmöglich zur Bestätigung.
         </p>
         <button
@@ -132,7 +132,7 @@ export default function ReservierungForm() {
           rows={4}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          className="w-full border border-sand rounded-xl px-4 py-3 font-dm text-sm bg-cream focus:outline-none focus:border-terracotta transition-colors resize-none"
+          className="w-full border border-sand rounded-xl px-4 py-3 font-dm text-sm bg-cream focus:outline-none focus:border-terracotta focus-visible:ring-2 focus-visible:ring-terracotta transition-colors resize-none"
           placeholder="Besondere Anlässe, Allergien, Wünsche..."
           maxLength={500}
         />
@@ -145,7 +145,7 @@ export default function ReservierungForm() {
       <button
         type="submit"
         disabled={status === "loading" || Boolean(closedReason)}
-        className="w-full bg-terracotta text-white py-4 rounded-xl font-dm font-medium hover:bg-[#7A331A] transition-colors duration-300 disabled:opacity-60"
+        className="w-full bg-terracotta text-white py-4 rounded-xl font-dm font-medium hover:bg-ember-deep transition-colors duration-300 disabled:opacity-60"
       >
         {status === "loading" ? "Wird gesendet…" : "Anfrage senden"}
       </button>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Impressum — Trebel Café Tribsees",
+  title: "Impressum | Trebel Café Tribsees",
   alternates: { canonical: "/impressum" },
 };
 
@@ -17,7 +17,7 @@ export default function ImpressumPage() {
             Telefon: 038320 649921<br />
             E-Mail: trebelcafe@gmx.de
           </p>
-          <p className="text-espresso/50 text-xs pt-4">
+          <p className="text-espresso/70 text-xs pt-4">
             Haftungshinweis: Trotz sorgfältiger inhaltlicher Kontrolle übernehmen wir keine Haftung für die Inhalte externer Links.
           </p>
         </div>

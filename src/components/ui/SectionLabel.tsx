@@ -12,9 +12,10 @@ export default function SectionLabel({ children, light = false }: SectionLabelPr
         light ? "text-sand" : "text-terracotta"
       }`}
     >
-      <span className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+      <span className="theme-autumn w-3.5 h-3.5 shrink-0" aria-hidden="true">
         <Leaf color={light ? "#D9B888" : "#A94B22"} rotate={-15} />
       </span>
+      <span className="theme-winter w-5 h-px bg-current opacity-60 shrink-0" aria-hidden="true" />
       {children}
     </p>
   );

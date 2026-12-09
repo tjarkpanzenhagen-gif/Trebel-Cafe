@@ -31,7 +31,7 @@ export default function Navigation() {
 
   const isTransparent = isHome && !scrolled;
   const isPill = !isTransparent; // pill on scroll OR on non-home pages
-  const linkColor = isTransparent ? "text-white" : "text-espresso";
+  const linkColor = isTransparent && !menuOpen ? "text-white" : "text-espresso";
 
   return (
     <>
@@ -45,7 +45,7 @@ export default function Navigation() {
           transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
           className={`mx-auto h-16 flex items-center justify-between px-6 pointer-events-auto transition-[background-color,box-shadow] duration-500 ${
             isPill
-              ? "bg-cream/95 backdrop-blur-md shadow-[0_2px_20px_rgba(44,24,16,0.08)]"
+              ? "bg-cream/95 backdrop-blur-md shadow-[0_2px_20px_color-mix(in_srgb,var(--color-espresso)_10%,transparent)]"
               : "bg-transparent"
           }`}
         >
@@ -71,7 +71,7 @@ export default function Navigation() {
             ))}
             <Link
               href="/reservierung"
-              className="ml-2 px-5 py-2 rounded-full bg-terracotta text-white text-sm font-medium hover:bg-[#7A331A] transition-all duration-300 animate-pulse-ring"
+              className="ml-2 px-5 py-2 rounded-full bg-terracotta text-white text-sm font-medium hover:bg-ember-deep transition-all duration-300"
             >
               Tisch reservieren
             </Link>

@@ -7,7 +7,7 @@ import { contact, buffetDates } from "@/lib/content";
 import ReservierungForm from "./ReservierungForm";
 
 export const metadata: Metadata = {
-  title: "Reservierung — Trebel Café Tribsees",
+  title: "Reservierung | Trebel Café Tribsees",
   description: "Tisch reservieren im Trebel Café Tribsees. Auch für unsere Frühstücksbuffets.",
   alternates: { canonical: "/reservierung" },
 };
@@ -47,15 +47,15 @@ export default function ReservierungPage() {
 
             <div>
               <div className="flex items-center gap-2 mb-5">
-                <HugeiconsIcon icon={Calendar01Icon} size={18} color="#A94B22" strokeWidth={1.5} />
-                <h3 className="font-playfair text-xl text-espresso">Frühstücksbuffets 2026</h3>
+                <HugeiconsIcon icon={Calendar01Icon} size={18} color="var(--color-terracotta)" strokeWidth={1.5} />
+                <h3 className="font-playfair text-xl text-espresso">{buffetDates.length > 1 ? "Frühstücksbuffets" : "Frühstücksbuffet"} 2026</h3>
               </div>
               <div className="space-y-4">
                 {buffetDates.map((event) => (
                   <div key={event.date} className="border-l-2 border-terracotta pl-4">
                     <p className="font-playfair text-lg text-espresso">{event.date}</p>
                     <p className="font-cormorant italic text-terracotta">{event.detail}</p>
-                    <p className="font-dm text-xs text-espresso/50">{event.note}</p>
+                    <p className="font-dm text-xs text-espresso/70">{event.note}</p>
                   </div>
                 ))}
               </div>

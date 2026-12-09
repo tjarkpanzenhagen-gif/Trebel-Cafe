@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import SectionLabel from "@/components/ui/SectionLabel";
+import { SnowDrift } from "@/components/ui/SnowDrift";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CroissantIcon, HouseHeartIcon, Coffee01Icon } from "@hugeicons/core-free-icons";
 import { promises } from "@/lib/content";
@@ -9,8 +10,8 @@ import { promises } from "@/lib/content";
 const promiseIcons = [CroissantIcon, HouseHeartIcon, Coffee01Icon];
 
 export const metadata: Metadata = {
-  title: "Über uns — Trebel Café Tribsees",
-  description: "Das Trebel Café in Tribsees — geführt von Familie Wendel-Bigalke. Kuchen, Torten und Eintöpfe frisch aus eigener Küche, Eis und Brot aus der Region.",
+  title: "Über uns | Trebel Café Tribsees",
+  description: "Das Trebel Café in Tribsees, geführt von Familie Wendel-Bigalke. Kuchen, Torten und Eintöpfe frisch aus eigener Küche, Eis und Brot aus der Region.",
   alternates: { canonical: "/ueber-uns" },
 };
 
@@ -18,21 +19,24 @@ export default function UeberUnsPage() {
   return (
     <div className="bg-cream min-h-screen">
       {/* Hero image */}
-      <div className="relative h-72 md:h-[28rem] overflow-hidden">
+      <div className="relative h-[26rem] md:h-[34rem] overflow-hidden">
         <Image
-          src="/images/Cafe/cafe-04.jpg"
-          alt="Trebel Café Atmosphäre"
+          src="/images/Cafe/cafe-03.jpg"
+          alt="Das Trebel Café mit Terrasse in Tribsees"
           fill
-          className="object-cover"
+          className="object-cover object-[68%_60%] md:object-[50%_58%] photo-warm"
           priority
           sizes="100vw"
         />
-        <div className="absolute inset-0 bg-espresso/50 flex items-center justify-center text-center">
-          <div>
+        <div className="absolute inset-0 bg-gradient-to-t from-espresso/85 via-espresso/25 to-espresso/40" />
+        <div className="absolute inset-0 bg-gradient-to-r from-espresso/40 to-transparent md:w-2/3" />
+        <div className="absolute inset-x-0 bottom-0">
+          <div className="max-w-6xl mx-auto px-6 pb-14 md:pb-20">
             <SectionLabel light>Wer wir sind</SectionLabel>
-            <h1 className="font-playfair text-4xl md:text-5xl text-white">Über uns</h1>
+            <h1 className="font-playfair text-4xl md:text-6xl text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.5)]">Über uns</h1>
           </div>
         </div>
+        <SnowDrift position="bottom" />
       </div>
 
       <div className="max-w-6xl mx-auto px-6 py-20">
@@ -43,7 +47,7 @@ export default function UeberUnsPage() {
             <h2 className="font-playfair text-3xl text-espresso mb-6">Familie Wendel-Bigalke</h2>
             <p className="font-dm text-espresso/70 leading-relaxed mb-4">
               Das Trebel Café liegt im Herzen von Tribsees und wird von Familie Wendel-Bigalke geführt.
-              Donnerstag bis Montag öffnen wir unsere Türen — für alle, die einen gemütlichen Moment suchen.
+              Donnerstag bis Montag öffnen wir unsere Türen, für alle, die einen gemütlichen Moment suchen.
             </p>
             <p className="font-dm text-espresso/70 leading-relaxed mb-4">
               Unsere Kuchen, Torten und Eintöpfe werden täglich frisch vor Ort zubereitet.
@@ -75,10 +79,10 @@ export default function UeberUnsPage() {
             <AnimatedSection key={p.title} delay={i * 0.15}>
               <div className="text-center p-8 bg-sand/30 rounded-2xl hover:-translate-y-1 hover:shadow-md transition-all duration-300">
                 <div className="flex justify-center mb-4">
-                  <HugeiconsIcon icon={promiseIcons[i]} size={30} color="#C4724A" strokeWidth={1.5} />
+                  <HugeiconsIcon icon={promiseIcons[i]} size={30} color="var(--color-terracotta)" strokeWidth={1.5} />
                 </div>
                 <h3 className="font-playfair text-xl text-espresso mb-3">{p.title}</h3>
-                <p className="font-dm text-sm text-espresso/60 leading-relaxed">{p.text}</p>
+                <p className="font-dm text-sm text-espresso/70 leading-relaxed">{p.text}</p>
               </div>
             </AnimatedSection>
           ))}

@@ -17,18 +17,17 @@ export default function Promise() {
           </h2>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-terracotta/25">
           {promises.map((p, i) => (
             <AnimatedSection key={p.title} delay={i * 0.15}>
-              <div className="bg-paper rounded-2xl p-8 card-warm hover:-translate-y-1 transition-all duration-300 text-center">
-                <div className="flex justify-center mb-4">
-                  <HugeiconsIcon
-                    icon={icons[i]}
-                    size={32}
-                    color="#A94B22"
-                    strokeWidth={1.5}
-                  />
-                </div>
+              <div className="py-8 md:py-2 md:px-10">
+                <HugeiconsIcon
+                  icon={icons[i]}
+                  size={32}
+                  color="var(--color-terracotta)"
+                  strokeWidth={1.5}
+                  className="mb-4"
+                />
                 <h3 className="font-playfair text-xl text-espresso mb-3">{p.title}</h3>
                 <p className="font-dm text-sm text-espresso/70 leading-relaxed">{p.text}</p>
               </div>

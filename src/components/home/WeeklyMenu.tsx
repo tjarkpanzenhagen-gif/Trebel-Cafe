@@ -104,13 +104,13 @@ export default async function WeeklyMenu() {
                     }`}
                   />
                   {dish.weekStart && (
-                    <p className="font-dm text-xs text-espresso/40 mb-2 tabular-nums">
+                    <p className="font-dm text-xs text-espresso/70 mb-2 tabular-nums">
                       {formatDateRange(dish.weekStart, dish.weekEnd)}
                     </p>
                   )}
                   <h3 className="font-playfair text-xl text-espresso mb-2">{dish.name}</h3>
                   {dish.description && (
-                    <p className="font-dm text-sm text-espresso/60 mb-4 leading-relaxed">
+                    <p className="font-dm text-sm text-espresso/70 mb-4 leading-relaxed">
                       {dish.description}
                     </p>
                   )}
@@ -130,7 +130,7 @@ export default async function WeeklyMenu() {
 
         <AnimatedSection className="text-center">
           <Button href="/speisekarte" variant="outline">
-            Zur vollen Speisekarte →
+            Zur vollen Speisekarte
           </Button>
         </AnimatedSection>
       </div>

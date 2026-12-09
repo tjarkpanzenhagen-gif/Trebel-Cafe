@@ -32,10 +32,10 @@ export default function PricingTable({ pricing, discounts }: Props) {
       </div>
       <div className="flex justify-between items-center">
         <span className="font-dm text-sm text-espresso/70">Frühstück</span>
-        <span className="font-dm text-sm text-espresso/50">Im Café erhältlich</span>
+        <span className="font-dm text-sm text-espresso/70">Im Café erhältlich</span>
       </div>
       <div className="border-t border-sand pt-3 space-y-1.5">
-        <p className="font-dm text-xs text-espresso/50 uppercase tracking-wider mb-2">Rabatte</p>
+        <p className="font-dm text-xs text-espresso/70 uppercase tracking-wider mb-2">Rabatte</p>
         <div className="flex justify-between items-center">
           <span className="font-dm text-sm text-sage">✓ Ab 3 Nächten</span>
           <span className="font-dm text-sm font-medium text-sage">{discounts.threeNights}% Rabatt</span>

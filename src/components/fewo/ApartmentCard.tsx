@@ -61,7 +61,7 @@ export default function ApartmentCard({ apartment, delay = 0 }: Props) {
         <div className="grid md:grid-cols-2 gap-10 items-start">
           {/* Info */}
           <div>
-            <span className="font-dm text-xs text-espresso/40 uppercase tracking-widest">
+            <span className="font-dm text-xs text-espresso/70 uppercase tracking-widest">
               Ferienwohnung · Tribsees
             </span>
             <h2 className="font-playfair text-3xl md:text-4xl text-espresso mt-1 mb-4">
@@ -95,7 +95,7 @@ export default function ApartmentCard({ apartment, delay = 0 }: Props) {
               href={`/ferienwohnungen/${apartment.slug}`}
               className="block w-full text-center px-6 py-3 rounded-full bg-espresso text-cream font-dm text-sm font-medium hover:bg-terracotta transition-all duration-300"
             >
-              Verfügbarkeit & Buchung →
+              Verfügbarkeit & Buchung
             </Link>
           </div>
         </div>

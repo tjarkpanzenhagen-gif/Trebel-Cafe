@@ -15,8 +15,8 @@ export function EintopfSeason({ upcoming = false, className = "" }: Props) {
       <h3 className="font-playfair text-2xl text-espresso mb-2">
         {upcoming ? "Ab Dezember gibt es Eintöpfe" : "Bei uns gibt es Eintöpfe"}
       </h3>
-      <p className="font-dm text-sm text-espresso/60 leading-relaxed max-w-md mx-auto">
-        Bis Ende Februar 2027 kochen wir für euch wärmende Eintöpfe — frisch aus unserer Küche.
+      <p className="font-dm text-sm text-espresso/70 leading-relaxed max-w-md mx-auto">
+        Bis Ende Februar 2027 kochen wir für euch wärmende Eintöpfe, frisch aus unserer Küche.
         Welcher heute auf dem Herd steht, erfahrt ihr direkt vor Ort.
       </p>
     </div>

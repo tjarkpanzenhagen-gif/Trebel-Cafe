@@ -26,16 +26,6 @@ export const closurePeriods = [
 
 export const buffetDates = [
   {
-    date: "April 2026",
-    detail: "Datum auf Anfrage",
-    note: "Reservierung erforderlich",
-  },
-  {
-    date: "November 2026",
-    detail: "Datum auf Anfrage",
-    note: "Reservierung erforderlich",
-  },
-  {
     date: "Dezember 2026",
     detail: "Datum auf Anfrage",
     note: "Reservierung erforderlich",
@@ -49,7 +39,7 @@ export const promises = [
   },
   {
     title: "Familienbetrieb",
-    text: "Das Trebel Café wird von Familie Wendel-Bigalke geführt — Do bis Mo von 9 bis 17 Uhr für euch geöffnet.",
+    text: "Das Trebel Café wird von Familie Wendel-Bigalke geführt. Do bis Mo von 9 bis 17 Uhr für euch geöffnet.",
   },
   {
     title: "Aus der Region",

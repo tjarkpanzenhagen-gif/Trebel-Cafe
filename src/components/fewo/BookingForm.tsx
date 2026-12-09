@@ -189,7 +189,7 @@ export default function BookingForm({
         return;
       }
     } catch {
-      setSubmitError("Netzwerkfehler — bitte versuche es erneut.");
+      setSubmitError("Netzwerkfehler. Bitte versuche es erneut.");
       setSubmitting(false);
       return;
     }
@@ -231,7 +231,7 @@ export default function BookingForm({
           <span className="text-2xl">✓</span>
         </div>
         <h3 className="font-playfair text-xl text-espresso">Anfrage gespeichert</h3>
-        <p className="font-dm text-sm text-espresso/60 max-w-xs mx-auto">
+        <p className="font-dm text-sm text-espresso/70 max-w-xs mx-auto">
           Ihre Anfrage wurde gespeichert und Ihr E-Mail-Programm geöffnet. Wir melden uns schnellstmöglich.
         </p>
       </div>
@@ -239,7 +239,7 @@ export default function BookingForm({
   }
 
   const inputClass =
-    "w-full border border-sand rounded-lg px-3 py-2.5 font-dm text-sm text-espresso focus:outline-none focus:border-terracotta transition-colors bg-paper/70";
+    "w-full border border-sand rounded-lg px-3 py-2.5 font-dm text-sm text-espresso focus:outline-none focus:border-terracotta focus-visible:ring-2 focus-visible:ring-terracotta transition-colors bg-paper/70";
 
   return (
     <div className="space-y-4">
@@ -249,14 +249,14 @@ export default function BookingForm({
       <div className="booking-cal border border-sand rounded-xl bg-paper card-warm">
         <style>{`
           .booking-cal .rdp-root {
-            --rdp-accent-color: #2A1710;
+            --rdp-accent-color: var(--color-espresso);
             --rdp-accent-background-color: rgba(44,24,16,0.08);
-            --rdp-today-color: #A94B22;
+            --rdp-today-color: var(--color-terracotta);
             --rdp-selected-border: none;
-            --rdp-range_start-background: #2A1710;
-            --rdp-range_end-background: #2A1710;
+            --rdp-range_start-background: var(--color-espresso);
+            --rdp-range_end-background: var(--color-espresso);
             --rdp-range_middle-background: rgba(44,24,16,0.08);
-            --rdp-range_middle-color: #2A1710;
+            --rdp-range_middle-color: var(--color-espresso);
             --rdp-day_button-border-radius: 6px;
             margin: 0;
             width: 100%;
@@ -265,13 +265,13 @@ export default function BookingForm({
           .booking-cal .rdp-month { width: 100%; }
           .booking-cal .rdp-month_caption {
             font-family: var(--font-playfair, serif);
-            color: #2A1710;
+            color: var(--color-espresso);
             font-size: 0.95rem;
             padding: 10px 4px 4px;
           }
           .booking-cal .rdp-day { font-family: var(--font-dm-sans, sans-serif); font-size: 12px; }
           .booking-cal .day-booked .rdp-day_button {
-            background-color: #A94B22 !important;
+            background-color: var(--color-terracotta) !important;
             color: white !important;
             border: none !important;
             border-radius: 6px;
@@ -303,13 +303,13 @@ export default function BookingForm({
           }
           .booking-cal .rdp-range_start .rdp-day_button,
           .booking-cal .rdp-range_end .rdp-day_button {
-            background-color: #2A1710 !important;
+            background-color: var(--color-espresso) !important;
             color: #F3E4C8 !important;
             border-radius: 6px !important;
           }
           .booking-cal .rdp-range_middle .rdp-day_button {
             background-color: rgba(44,24,16,0.12) !important;
-            color: #2A1710 !important;
+            color: var(--color-espresso) !important;
             border-radius: 0 !important;
           }
           .booking-cal .rdp-range_start { border-radius: 6px 0 0 6px; }
@@ -332,7 +332,7 @@ export default function BookingForm({
         <div className="flex flex-wrap gap-4 px-4 pb-3 pt-1 border-t border-sand/50">
           <div className="flex items-center gap-1.5">
             <div className="w-3 h-3 rounded-sm bg-terracotta" />
-            <span className="font-dm text-xs text-espresso/50">Gebucht</span>
+            <span className="font-dm text-xs text-espresso/70">Gebucht</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div
@@ -341,11 +341,11 @@ export default function BookingForm({
                 background: "repeating-linear-gradient(135deg, #EAD9BE, #EAD9BE 3px, rgba(156,136,128,0.5) 3px, rgba(156,136,128,0.5) 4px)",
               }}
             />
-            <span className="font-dm text-xs text-espresso/50">Gesperrt</span>
+            <span className="font-dm text-xs text-espresso/70">Gesperrt</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3 h-3 rounded-sm bg-espresso" />
-            <span className="font-dm text-xs text-espresso/50">Ausgewählt</span>
+            <span className="font-dm text-xs text-espresso/70">Ausgewählt</span>
           </div>
         </div>
       </div>
@@ -353,18 +353,18 @@ export default function BookingForm({
       {/* Selected range display */}
       {(range.from || range.to) && (
         <div className="flex items-center gap-2 bg-espresso/5 rounded-lg px-3 py-2">
-          <span className="font-dm text-xs text-espresso/50 uppercase tracking-wider">Zeitraum</span>
+          <span className="font-dm text-xs text-espresso/70 uppercase tracking-wider">Zeitraum</span>
           <span className="font-dm text-sm text-espresso ml-auto">
             {range.from ? range.from.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "–"}
             {" → "}
             {range.to ? range.to.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "?"}
           </span>
           {nights > 0 && (
-            <span className="font-dm text-xs text-espresso/40">{nights} Nacht{nights !== 1 ? "e" : ""}</span>
+            <span className="font-dm text-xs text-espresso/70">{nights} Nacht{nights !== 1 ? "e" : ""}</span>
           )}
           <button
             onClick={() => setRange({ from: undefined, to: undefined })}
-            className="font-dm text-xs text-espresso/30 hover:text-espresso/60 transition-colors ml-1"
+            className="font-dm text-xs text-espresso/70 hover:text-espresso/70 transition-colors ml-1"
           >
             ✕
           </button>
@@ -376,25 +376,25 @@ export default function BookingForm({
       )}
 
       <div>
-        <label className="block font-dm text-xs text-espresso/60 mb-1.5 uppercase tracking-wider">Name *</label>
+        <label className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">Name *</label>
         <input type="text" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block font-dm text-xs text-espresso/60 mb-1.5 uppercase tracking-wider">E-Mail *</label>
+          <label className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">E-Mail *</label>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
         </div>
         <div>
-          <label className="block font-dm text-xs text-espresso/60 mb-1.5 uppercase tracking-wider">Telefon *</label>
+          <label className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">Telefon *</label>
           <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} />
         </div>
       </div>
 
       <div>
-        <label className="block font-dm text-xs text-espresso/60 mb-1.5 uppercase tracking-wider">
+        <label className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">
           Personen
-          <span className="ml-1 normal-case font-dm text-espresso/35">
+          <span className="ml-1 normal-case font-dm text-espresso/70">
             (max. {personsMax})
           </span>
         </label>
@@ -410,7 +410,7 @@ export default function BookingForm({
 
       {/* Extras */}
       <div className="space-y-2">
-        <p className="font-dm text-xs text-espresso/60 uppercase tracking-wider">Extras (optional)</p>
+        <p className="font-dm text-xs text-espresso/70 uppercase tracking-wider">Extras (optional)</p>
         <label className="flex items-center gap-3 cursor-pointer group">
           <input
             type="checkbox"
@@ -423,7 +423,7 @@ export default function BookingForm({
           </span>
         </label>
         {kinderbettLoading && (
-          <p className="font-dm text-xs text-espresso/40 ml-7">Verfügbarkeit wird geprüft…</p>
+          <p className="font-dm text-xs text-espresso/70 ml-7">Verfügbarkeit wird geprüft…</p>
         )}
         {kinderbettError && !kinderbettLoading && (
           <p className="font-dm text-xs text-amber-600 bg-amber-50 rounded-lg px-3 py-2 ml-7">
@@ -446,7 +446,7 @@ export default function BookingForm({
               </span>
             </label>
             {aufbettungRequired && (
-              <p id="aufbettung-auto-hint" className="font-dm text-xs text-espresso/50 ml-7">
+              <p id="aufbettung-auto-hint" className="font-dm text-xs text-espresso/70 ml-7">
                 Ab 3 Personen ist die Aufbettung automatisch enthalten.
               </p>
             )}
@@ -455,18 +455,18 @@ export default function BookingForm({
       </div>
 
       <div>
-        <label className="block font-dm text-xs text-espresso/60 mb-1.5 uppercase tracking-wider">Nachricht</label>
+        <label className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">Nachricht</label>
         <textarea
           rows={3}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          className="w-full border border-sand rounded-lg px-3 py-2.5 font-dm text-sm text-espresso focus:outline-none focus:border-terracotta transition-colors resize-none bg-paper/70"
+          className="w-full border border-sand rounded-lg px-3 py-2.5 font-dm text-sm text-espresso focus:outline-none focus:border-terracotta focus-visible:ring-2 focus-visible:ring-terracotta transition-colors resize-none bg-paper/70"
         />
       </div>
 
       {priceCalc && !rangeError && (
         <div className="bg-espresso/5 rounded-xl p-4 space-y-2 border border-sand">
-          <p className="font-dm text-xs text-espresso/50 uppercase tracking-wider mb-2">Preisübersicht</p>
+          <p className="font-dm text-xs text-espresso/70 uppercase tracking-wider mb-2">Preisübersicht</p>
           <div className="flex justify-between">
             <span className="font-dm text-sm text-espresso">{nights} Nacht{nights !== 1 ? "e" : ""} × {pricing.perNight} €</span>
             <span className="font-dm text-sm text-espresso">{priceCalc.nightsTotal.toFixed(2)} €</span>
@@ -478,7 +478,7 @@ export default function BookingForm({
             </div>
           ) : (
             <div className="flex justify-between">
-              <span className="font-dm text-sm text-espresso/40">
+              <span className="font-dm text-sm text-espresso/70">
                 Rabatt
                 {nights < 3
                   ? ` (ab 3 Nächten: ${discounts.threeNights}%)`
@@ -486,19 +486,19 @@ export default function BookingForm({
                   ? ` (ab 7 Nächten: ${discounts.sevenNights}%)`
                   : ""}
               </span>
-              <span className="font-dm text-sm text-espresso/40">–</span>
+              <span className="font-dm text-sm text-espresso/70">–</span>
             </div>
           )}
           {priceCalc.extrasTotal > 0 && (
             <div className="flex justify-between">
-              <span className="font-dm text-sm text-espresso/60">
+              <span className="font-dm text-sm text-espresso/70">
                 Extras ({[effectiveExtras.kinderbett && "Kinderbett", effectiveExtras.aufbettung && "Aufbettung"].filter(Boolean).join(", ")})
               </span>
               <span className="font-dm text-sm text-espresso">{priceCalc.extrasTotal.toFixed(2)} €</span>
             </div>
           )}
           <div className="flex justify-between">
-            <span className="font-dm text-sm text-espresso/60">Endreinigung</span>
+            <span className="font-dm text-sm text-espresso/70">Endreinigung</span>
             <span className="font-dm text-sm text-espresso">{pricing.cleaningFee.toFixed(2)} €</span>
           </div>
           <div className="border-t border-sand pt-2 flex justify-between">
@@ -516,13 +516,13 @@ export default function BookingForm({
         disabled={!canSubmit}
         className={`w-full text-center px-6 py-3 rounded-full font-dm text-sm font-medium transition-all duration-300 ${
           canSubmit
-            ? "bg-terracotta text-white hover:bg-[#7A331A] hover:shadow-md cursor-pointer"
-            : "bg-sand text-espresso/40 cursor-not-allowed"
+            ? "bg-terracotta text-white hover:bg-ember-deep hover:shadow-md cursor-pointer"
+            : "bg-sand text-espresso/70 cursor-not-allowed"
         }`}
       >
-        {submitting ? "Wird gesendet…" : "Anfrage senden →"}
+        {submitting ? "Wird gesendet…" : "Anfrage senden"}
       </button>
-      <p className="font-dm text-xs text-espresso/40 text-center">
+      <p className="font-dm text-xs text-espresso/70 text-center">
         Öffnet Ihr E-Mail-Programm zur Bestätigung. Wir melden uns schnellstmöglich.
       </p>
     </div>
