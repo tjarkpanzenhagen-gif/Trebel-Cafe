@@ -28,7 +28,7 @@ export default async function WeeklyMenuTeaser() {
           <h2 className="font-playfair text-3xl text-espresso mt-2">
             Essen im Trebel Café
           </h2>
-          <p className="font-dm text-sm text-espresso/60 mt-3 max-w-md mx-auto">
+          <p className="font-dm text-sm text-espresso/70 mt-3 max-w-md mx-auto">
             {inSeason
               ? "Als Feriengast genießen Sie bis Ende Februar 2027 unsere frisch gekochten Eintöpfe direkt vor Ort."
               : "Als Feriengast genießen Sie unsere aktuellen Wochenangebote direkt vor Ort."}
@@ -42,7 +42,7 @@ export default async function WeeklyMenuTeaser() {
             >
               <div className="w-6 h-px bg-terracotta mb-3" />
               <h3 className="font-playfair text-lg text-espresso mb-1">{dish.name}</h3>
-              <p className="font-dm text-xs text-espresso/60 leading-relaxed">
+              <p className="font-dm text-xs text-espresso/70 leading-relaxed">
                 {dish.description}
               </p>
               <p className="font-playfair text-terracotta mt-3 font-semibold">{dish.price}</p>

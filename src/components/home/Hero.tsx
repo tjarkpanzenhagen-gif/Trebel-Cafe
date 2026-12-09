@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Button from "@/components/ui/Button";
 import AutumnLeaves from "@/components/home/AutumnLeaves";
+import WinterLights from "@/components/home/WinterLights";
+import { SnowDrift } from "@/components/ui/SnowDrift";
 
 export default function Hero() {
   return (
@@ -9,7 +11,7 @@ export default function Hero() {
       <div className="absolute inset-0 overflow-hidden">
         <Image
           src="/images/Cafe/cafe-03.jpg"
-          alt="Gemütliches Café-Interieur mit warmem Licht"
+          alt="Das Trebel Café in Tribsees mit Terrasse und Gartenmöbeln vor dem Haus"
           fill
           priority
           className="object-cover object-center animate-ken-burns photo-warm"
@@ -18,21 +20,12 @@ export default function Hero() {
       </div>
 
       {/* Cool dusk sky above, warm hearth glow below — the contrast is what reads as "cozy", not a flat orange wash */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(to bottom, rgba(52,61,79,0.55) 0%, rgba(42,23,16,0.28) 42%, rgba(42,23,16,0.42) 70%, rgba(42,23,16,0.66) 100%)",
-        }}
-      />
-      <div
-        className="absolute inset-0"
-        style={{
-          background: "radial-gradient(ellipse at 50% 122%, rgba(169,75,34,0.32) 0%, rgba(169,75,34,0) 46%)",
-        }}
-      />
+      <div className="absolute inset-0 hero-dusk" />
+      <div className="absolute inset-0 hero-glow" />
 
-      <AutumnLeaves />
+      <div className="theme-autumn contents"><AutumnLeaves /></div>
+      <WinterLights />
+      <SnowDrift position="bottom" frontColor="color-mix(in srgb, var(--color-sand) 40%, var(--color-cream))" />
 
       {/* Grain overlay */}
       <div
@@ -45,16 +38,18 @@ export default function Hero() {
 
       {/* Content */}
       <div className="relative z-10 text-center px-6 max-w-4xl mx-auto">
-        <p className="font-cormorant italic text-sand text-xl tracking-[0.2em] mb-4 opacity-90">
-          Herzlich willkommen
+        <p className="font-cormorant italic font-medium hero-accent text-xl md:text-2xl tracking-[0.2em] mb-4 [text-shadow:0_1px_14px_rgba(0,0,0,0.55)]">
+          <span className="theme-autumn">Herzlich willkommen</span>
+          <span className="theme-winter festive-off">Gemütliche Winterzeit bei uns</span>
+          <span className="festive-only">Frohe Festtage im Trebel Café</span>
         </p>
         <h1 className="font-playfair text-white text-4xl md:text-6xl lg:text-7xl font-semibold leading-tight mb-6">
-          Selbstgebackenes mit Herz —<br />
-          <span className="text-sand">mitten in Tribsees.</span>
+          Selbstgebackenes mit Herz,<br />
+          <span className="hero-accent">mitten in Tribsees.</span>
         </h1>
         <p className="font-dm text-cream/80 text-lg md:text-xl mb-10 max-w-xl mx-auto leading-relaxed">
           Familie Wendel-Bigalke begrüßt euch{" "}
-          <span className="text-sand font-medium">Do – Mo von 9 bis 17 Uhr</span>.
+          <span className="hero-accent font-medium">Do – Mo von 9 bis 17 Uhr</span>.
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Button href="/speisekarte" variant="filled">
@@ -67,9 +62,9 @@ export default function Hero() {
       </div>
 
       {/* Scroll indicator */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-cream/50">
+      <div className="absolute bottom-8 [:root[data-theme=winter]_&]:bottom-14 [@media(max-height:700px)]:hidden left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-cream/80">
         <p className="text-xs tracking-widest uppercase font-dm">Scroll</p>
-        <div className="w-px h-8 bg-cream/30 animate-pulse" />
+        <div className="w-px h-8 bg-cream/30" />
       </div>
     </section>
   );

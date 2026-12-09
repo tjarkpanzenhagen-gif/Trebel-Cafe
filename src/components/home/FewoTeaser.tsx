@@ -4,6 +4,7 @@ import AnimatedSection from "@/components/ui/AnimatedSection";
 import SectionLabel from "@/components/ui/SectionLabel";
 import Button from "@/components/ui/Button";
 import { readFewo } from "@/lib/fewo-store";
+import { SnowDrift } from "@/components/ui/SnowDrift";
 
 const PLACEHOLDER_IMAGES: Record<string, string> = {
   "wohnung-1": "/images/wohnungen/klein-wohnen.jpg",
@@ -15,7 +16,8 @@ export default async function FewoTeaser() {
   const apartments = data.apartments.slice(0, 2);
 
   return (
-    <section className="py-20 px-6 bg-espresso text-cream">
+    <section className="relative py-20 px-6 bg-espresso text-cream">
+      <SnowDrift position="top" />
       <div className="max-w-6xl mx-auto">
         <AnimatedSection className="text-center mb-12">
           <SectionLabel light>Übernachten</SectionLabel>
@@ -23,7 +25,7 @@ export default async function FewoTeaser() {
             Schlafen direkt am Café
           </h2>
           <p className="font-dm text-cream/55 max-w-sm mx-auto text-sm leading-relaxed">
-            Zwei gemütliche Ferienwohnungen — direkt am Café, mit Bettwäsche und Handtüchern inklusive.
+            Zwei gemütliche Ferienwohnungen direkt am Café, mit Bettwäsche und Handtüchern inklusive.
           </p>
         </AnimatedSection>
 
@@ -46,25 +48,25 @@ export default async function FewoTeaser() {
                         sizes="(max-width: 768px) 100vw, 50vw"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-espresso/60 via-transparent to-transparent" />
-                      <span className="absolute top-3 left-3 font-dm text-xs text-sage bg-espresso/80 backdrop-blur-sm border border-sage/30 px-2.5 py-1 rounded-full">
+                      <span className="absolute top-3 left-3 font-dm text-xs text-cream/90 bg-espresso/80 backdrop-blur-sm border border-cream/25 px-2.5 py-1 rounded-full">
                         ✓ Bettwäsche & Handtücher inklusive
                       </span>
                     </div>
                     {/* Info */}
                     <div className="p-5 bg-espresso/60">
                       <div className="flex items-start justify-between gap-3 mb-2">
-                        <h3 className="font-playfair text-xl text-cream group-hover:text-terracotta transition-colors">
+                        <h3 className="font-playfair text-xl text-cream group-hover:text-candle transition-colors">
                           {apt.name}
                         </h3>
-                        <span className="font-dm text-sm text-terracotta font-medium whitespace-nowrap mt-0.5">
-                          ab {apt.pricing.perNight} €<span className="text-cream/35 text-xs font-normal"> /Nacht</span>
+                        <span className="font-dm text-sm text-candle font-medium whitespace-nowrap mt-0.5">
+                          ab {apt.pricing.perNight} €<span className="text-cream/60 text-xs font-normal"> /Nacht</span>
                         </span>
                       </div>
-                      <p className="font-dm text-sm text-cream/50 leading-relaxed line-clamp-2">
+                      <p className="font-dm text-sm text-cream/60 leading-relaxed line-clamp-2">
                         {apt.description}
                       </p>
-                      <p className="font-dm text-xs text-cream/30 mt-3 group-hover:text-terracotta/60 transition-colors">
-                        Verfügbarkeit & Buchung →
+                      <p className="font-dm text-xs text-cream/60 mt-3 group-hover:text-candle transition-colors">
+                        Verfügbarkeit & Buchung
                       </p>
                     </div>
                   </div>
@@ -75,8 +77,8 @@ export default async function FewoTeaser() {
         </div>
 
         <AnimatedSection className="text-center">
-          <Button href="/ferienwohnungen" variant="outline">
-            Alle Ferienwohnungen →
+          <Button href="/ferienwohnungen" variant="outline-light">
+            Alle Ferienwohnungen
           </Button>
         </AnimatedSection>
       </div>

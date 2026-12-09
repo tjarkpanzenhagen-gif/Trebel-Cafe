@@ -24,15 +24,15 @@ export default function AboutTeaser() {
         <AnimatedSection delay={0.2} className="flex flex-col justify-center">
           <SectionLabel>Unsere Geschichte</SectionLabel>
           <h2 className="font-playfair text-3xl md:text-4xl text-espresso mb-6 leading-snug">
-            Ein Café mit Seele — geführt von Familie Wendel-Bigalke.
+            Ein Café mit Seele, geführt von Familie Wendel-Bigalke.
           </h2>
           <p className="font-dm text-espresso/70 leading-relaxed mb-4">
             Das Trebel Café liegt im Herzen von Tribsees und wird von Familie Wendel-Bigalke geführt.
-            Kuchen, Torten und Eintöpfe bereiten wir täglich frisch vor Ort zu — Eis und Brot
+            Kuchen, Torten und Eintöpfe bereiten wir täglich frisch vor Ort zu. Eis und Brot
             kommen von regionalen Anbietern aus der Umgebung.
           </p>
           <Button href="/ueber-uns" variant="filled">
-            Mehr über uns →
+            Die Familie kennenlernen
           </Button>
         </AnimatedSection>
       </div>

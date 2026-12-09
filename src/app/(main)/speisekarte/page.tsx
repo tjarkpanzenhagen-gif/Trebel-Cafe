@@ -21,7 +21,7 @@ export default async function SpeisekartePage() {
         <AnimatedSection className="text-center py-16">
           <SectionLabel>Alles selbst gemacht</SectionLabel>
           <h1 className="font-playfair text-5xl md:text-6xl text-espresso mb-4">Speisekarte</h1>
-          <p className="font-dm text-espresso/60 max-w-md mx-auto">
+          <p className="font-dm text-espresso/70 max-w-md mx-auto">
             Unsere Wochenkarte wechselt regelmäßig. Alle Gerichte werden frisch zubereitet.
           </p>
         </AnimatedSection>

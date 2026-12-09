@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Datenschutz — Trebel Café Tribsees",
+  title: "Datenschutz | Trebel Café Tribsees",
   alternates: { canonical: "/datenschutz" },
 };
 

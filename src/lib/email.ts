@@ -37,7 +37,7 @@ export async function sendBookingNotification(booking: Booking): Promise<void> {
     ].filter(Boolean).join(", ");
 
     const text = [
-      `Neue Buchungsanfrage — ${booking.apartmentName}`,
+      `Neue Buchungsanfrage: ${booking.apartmentName}`,
       "",
       `Name:      ${booking.name}`,
       `E-Mail:    ${booking.email}`,
@@ -116,7 +116,7 @@ export async function sendBookingConfirmation(booking: Booking): Promise<void> {
     await t.mailer.sendMail({
       from: `"Trebel Café" <${t.user}>`,
       to: booking.email,
-      subject: `Buchungsbestätigung — ${booking.apartmentName} · ${booking.checkIn}`,
+      subject: `Buchungsbestätigung: ${booking.apartmentName} · ${booking.checkIn}`,
       text,
     });
   } catch {
@@ -153,7 +153,7 @@ export async function sendBookingCancellation(booking: Booking): Promise<void> {
     await t.mailer.sendMail({
       from: `"Trebel Café" <${t.user}>`,
       to: booking.email,
-      subject: `Ihre Anfrage — ${booking.apartmentName} · ${booking.checkIn}`,
+      subject: `Ihre Anfrage: ${booking.apartmentName} · ${booking.checkIn}`,
       text,
     });
   } catch {

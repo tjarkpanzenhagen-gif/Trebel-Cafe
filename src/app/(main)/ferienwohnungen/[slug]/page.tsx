@@ -75,7 +75,7 @@ export default async function ApartmentDetailPage({ params }: Props) {
             ← Zurück zur Übersicht
           </Link>
           <div>
-            <span className="font-dm text-xs text-cream/35 uppercase tracking-widest">
+            <span className="font-dm text-xs text-cream/60 uppercase tracking-widest">
               Ferienwohnung · Tribsees
             </span>
             <h1 className="font-playfair text-4xl md:text-5xl mt-1">{apt.name}</h1>
@@ -86,16 +86,16 @@ export default async function ApartmentDetailPage({ params }: Props) {
 
           {/* Amenity badges */}
           <div className="flex flex-wrap gap-2 mt-6">
-            <span className="font-dm text-xs text-terracotta/90 bg-terracotta/15 border border-terracotta/25 px-3 py-1.5 rounded-full">
+            <span className="font-dm text-xs text-candle bg-candle/10 border border-candle/30 px-3 py-1.5 rounded-full">
               ✓ Bettwäsche & Handtücher inklusive
             </span>
-            <span className="font-dm text-xs text-cream/50 bg-cream/8 border border-cream/15 px-3 py-1.5 rounded-full">
+            <span className="font-dm text-xs text-cream/60 bg-cream/8 border border-cream/15 px-3 py-1.5 rounded-full">
               WLAN
             </span>
-            <span className="font-dm text-xs text-cream/50 bg-cream/8 border border-cream/15 px-3 py-1.5 rounded-full">
+            <span className="font-dm text-xs text-cream/60 bg-cream/8 border border-cream/15 px-3 py-1.5 rounded-full">
               Ruhige Lage
             </span>
-            <span className="font-dm text-xs text-cream/50 bg-cream/8 border border-cream/15 px-3 py-1.5 rounded-full">
+            <span className="font-dm text-xs text-cream/60 bg-cream/8 border border-cream/15 px-3 py-1.5 rounded-full">
               Bis zu {apt.maxPersons} Personen
             </span>
           </div>

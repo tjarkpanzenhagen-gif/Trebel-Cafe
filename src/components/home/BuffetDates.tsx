@@ -7,34 +7,29 @@ export default function BuffetDates() {
   return (
     <section className="py-20 px-6 bg-cream">
       <div className="max-w-6xl mx-auto">
-        <AnimatedSection className="text-center mb-12">
+        <AnimatedSection className="text-center mb-10">
           <SectionLabel>Besondere Momente</SectionLabel>
           <h2 className="font-playfair text-3xl md:text-4xl text-espresso mb-4">
-            Nächste Frühstücksbuffets
+            {buffetDates.length > 1 ? "Nächste Frühstücksbuffets" : "Nächstes Frühstücksbuffet"}
           </h2>
-          <p className="font-dm text-espresso/60 max-w-md mx-auto">
-            Unser Frühstücksbuffet ist ein besonderes Erlebnis — und Plätze sind begrenzt.
+          <p className="font-dm text-espresso/70 max-w-md mx-auto">
+            Unser Frühstücksbuffet ist ein besonderes Erlebnis, und Plätze sind begrenzt.
           </p>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+        <div className="flex flex-col items-center gap-8 mb-10">
           {buffetDates.map((event, i) => (
-            <AnimatedSection key={event.date} delay={i * 0.15}>
-              <div className="relative bg-sand/40 rounded-2xl p-8 border border-sand text-center hover:-translate-y-1 hover:shadow-md transition-all duration-300">
-                <div className="w-12 h-12 rounded-full bg-terracotta/10 flex items-center justify-center mx-auto mb-4">
-                  <span className="text-2xl">🍳</span>
-                </div>
-                <h3 className="font-playfair text-2xl text-espresso mb-1">{event.date}</h3>
-                <p className="font-cormorant italic text-terracotta mb-3">{event.detail}</p>
-                <p className="font-dm text-xs text-espresso/50 uppercase tracking-wider">{event.note}</p>
-              </div>
+            <AnimatedSection key={event.date} delay={i * 0.15} className="text-center">
+              <p className="font-playfair text-4xl md:text-5xl text-espresso">{event.date}</p>
+              <p className="font-cormorant italic text-xl text-terracotta mt-1">{event.detail}</p>
+              <p className="font-dm text-sm text-espresso/70 mt-3">{event.note}</p>
             </AnimatedSection>
           ))}
         </div>
 
         <AnimatedSection className="text-center">
           <Button href="/reservierung" variant="filled">
-            Jetzt reservieren →
+            Jetzt reservieren
           </Button>
         </AnimatedSection>
       </div>

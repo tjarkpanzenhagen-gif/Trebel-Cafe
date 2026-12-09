@@ -3,13 +3,16 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Clock01Icon, TelephoneIcon, Mail01Icon, MapPinIcon } from "@hugeicons/core-free-icons";
 import { contact, hours, closures2026 } from "@/lib/content";
 import { Leaf, randomLeafScatter } from "@/components/ui/Leaf";
+import { Snowflake, randomFlakeScatter } from "@/components/ui/Snowflake";
+import { MotionToggle } from "@/components/ui/MotionToggle";
 
 export default function Footer() {
   const scatter = randomLeafScatter(9);
+  const flakes = randomFlakeScatter(11);
   return (
     <footer className="bg-espresso text-cream/80 font-dm relative">
       {/* Leaf scatter — marks the fall from the page's warm cream into the espresso footer */}
-      <div className="relative h-14 md:h-16 overflow-hidden" aria-hidden="true">
+      <div className="theme-autumn relative h-14 md:h-16 overflow-hidden" aria-hidden="true">
         {scatter.map((leaf, i) => (
           <div
             key={i}
@@ -20,12 +23,19 @@ export default function Footer() {
           </div>
         ))}
       </div>
+      <div className="theme-winter relative h-16 md:h-20 overflow-hidden text-white" aria-hidden="true">
+        {flakes.map((flake, i) => (
+          <div key={i} className="absolute" style={{ left: flake.left, top: flake.top, opacity: flake.opacity }}>
+            <Snowflake size={flake.size} rotate={flake.rotate} />
+          </div>
+        ))}
+      </div>
       <div className="max-w-6xl mx-auto px-6 py-16 grid grid-cols-1 md:grid-cols-3 gap-12">
         {/* Brand */}
         <div>
           <h3 className="font-playfair text-cream text-2xl mb-3">Trebel Café</h3>
           <p className="text-sm leading-relaxed italic font-cormorant text-sand text-lg">
-            Selbstgebackenes mit Herz — mitten in Tribsees.
+            Selbstgebackenes mit Herz, mitten in Tribsees.
           </p>
         </div>
 
@@ -37,7 +47,7 @@ export default function Footer() {
             <p className="text-sm">{hours.open}</p>
           </div>
           <p className="text-sm mb-4 pl-[23px]">{hours.closed}</p>
-          <p className="text-xs text-cream/50 font-medium uppercase tracking-wider mb-2">Schließzeiten 2026</p>
+          <p className="text-xs text-cream/60 font-medium uppercase tracking-wider mb-2">Schließzeiten 2026</p>
           {closures2026.map((c) => (
             <p key={c} className="text-xs text-cream/60">{c}</p>
           ))}
@@ -66,16 +76,16 @@ export default function Footer() {
             href={contact.mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-terracotta hover:text-[#C46A3A] transition-colors"
+            className="text-sm text-candle hover:text-cream underline-offset-4 hover:underline transition-colors"
           >
-            Auf Google Maps öffnen →
+            Auf Google Maps öffnen
           </a>
         </div>
       </div>
 
       {/* Bottom bar */}
-      <div className="border-t border-cream/10 py-6 px-6 max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-cream/40">
-        <p>© {new Date().getFullYear()} Trebel Café Tribsees — Familie Wendel-Bigalke</p>
+      <div className="border-t border-cream/10 py-6 px-6 max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-cream/60">
+        <p>© {new Date().getFullYear()} Trebel Café Tribsees, Familie Wendel-Bigalke</p>
         <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
           <a
             href={contact.instagramUrl}
@@ -88,6 +98,7 @@ export default function Footer() {
             </svg>
             Instagram
           </a>
+          <MotionToggle />
           <Link href="/impressum" className="hover:text-cream transition-colors">Impressum</Link>
           <Link href="/datenschutz" className="hover:text-cream transition-colors">Datenschutz</Link>
           <a

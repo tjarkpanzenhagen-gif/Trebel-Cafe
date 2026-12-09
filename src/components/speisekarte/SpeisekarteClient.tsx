@@ -89,7 +89,7 @@ function WeekRow({ item }: { item: MenuItem }) {
           )}
         </div>
         {dateLabel && (
-          <p className="font-dm text-xs text-espresso/40 mt-0.5 tabular-nums">{dateLabel}</p>
+          <p className="font-dm text-xs text-espresso/70 mt-0.5 tabular-nums">{dateLabel}</p>
         )}
         {item.description && (
           <p className="font-dm text-xs text-espresso/45 mt-0.5 leading-relaxed">{item.description}</p>
@@ -157,7 +157,7 @@ export default function SpeisekarteClient({ items }: { items: MenuItem[] }) {
                   <div>
                     <p className="font-playfair text-espresso font-semibold mb-1">Frisch & wechselnd</p>
                     <p className="font-dm text-sm text-espresso/70 leading-relaxed">
-                      Jede Woche gibt es ein wechselndes Tagesangebot. Preise können je nach Saison und Verfügbarkeit leicht variieren — sprecht uns gerne an!
+                      Jede Woche gibt es ein wechselndes Tagesangebot. Preise können je nach Saison und Verfügbarkeit leicht variieren. Sprecht uns gerne an!
                     </p>
                   </div>
                 </div>
@@ -179,7 +179,7 @@ export default function SpeisekarteClient({ items }: { items: MenuItem[] }) {
 
             {section.note && (
               <AnimatedSection className="mb-4">
-                <p className="font-dm text-sm text-espresso/50 italic">{section.note}</p>
+                <p className="font-dm text-sm text-espresso/70 italic">{section.note}</p>
               </AnimatedSection>
             )}
 
@@ -206,7 +206,7 @@ export default function SpeisekarteClient({ items }: { items: MenuItem[] }) {
             {section.key === "wochenkarte" && nextMonthItems.length > 0 && (
               <AnimatedSection className="mt-8">
                 <div className="max-w-2xl">
-                  <p className="font-playfair text-base text-espresso/50 mb-3">Ab {nextMonthName}</p>
+                  <p className="font-playfair text-base text-espresso/70 mb-3">Ab {nextMonthName}</p>
                   <div className="opacity-60">
                     {nextMonthItems.map((item) => (
                       <WeekRow key={item.id} item={item} />
@@ -221,10 +221,10 @@ export default function SpeisekarteClient({ items }: { items: MenuItem[] }) {
       ))}
 
       <AnimatedSection className="py-12 text-center space-y-3">
-        <p className="font-cormorant italic text-xl text-espresso/60">
-          Alle Preise inkl. MwSt. — Saisonale Änderungen vorbehalten.
+        <p className="font-cormorant italic text-xl text-espresso/70">
+          Alle Preise inkl. MwSt. Saisonale Änderungen vorbehalten.
         </p>
-        <p className="font-dm text-sm text-espresso/40">
+        <p className="font-dm text-sm text-espresso/70">
           Zusatzstoffe und Allergene sind beim Personal zu erfragen.
         </p>
       </AnimatedSection>
