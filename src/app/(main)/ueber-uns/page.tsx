@@ -4,10 +4,11 @@ import AnimatedSection from "@/components/ui/AnimatedSection";
 import SectionLabel from "@/components/ui/SectionLabel";
 import { SnowDrift } from "@/components/ui/SnowDrift";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { CroissantIcon, HouseHeartIcon, Coffee01Icon } from "@hugeicons/core-free-icons";
-import { promises } from "@/lib/content";
+import { CroissantIcon, HouseHeartIcon, Coffee01Icon, SausageIcon, MilkBottleIcon, IceCream02Icon, JarIcon, EggsIcon } from "@hugeicons/core-free-icons";
+import { promises, partners } from "@/lib/content";
 
 const promiseIcons = [CroissantIcon, HouseHeartIcon, Coffee01Icon];
+const partnerIcons = { SausageIcon, MilkBottleIcon, IceCream02Icon, JarIcon, EggsIcon };
 
 export const metadata: Metadata = {
   title: "Über uns | Trebel Café Tribsees",
@@ -84,6 +85,40 @@ export default function UeberUnsPage() {
                 </div>
                 <h3 className="font-playfair text-xl text-espresso mb-3">{p.title}</h3>
                 <p className="font-dm text-sm text-espresso/70 leading-relaxed">{p.text}</p>
+              </div>
+            </AnimatedSection>
+          ))}
+        </div>
+
+        {/* Partners */}
+        <AnimatedSection className="text-center mt-24 mb-12">
+          <div className="w-16 h-px bg-terracotta mx-auto mb-8" />
+          <SectionLabel>Aus der Region</SectionLabel>
+          <h2 className="font-playfair text-3xl text-espresso mb-4">Unsere Partner</h2>
+          <p className="font-dm text-espresso/70 leading-relaxed max-w-xl mx-auto">
+            Für Wurst, Milchprodukte, Brot, Eis und Eier arbeiten wir mit Betrieben aus der
+            Umgebung zusammen, auf die wir uns verlassen können.
+          </p>
+        </AnimatedSection>
+
+        <div className="flex flex-wrap justify-center gap-6">
+          {partners.map((partner, i) => (
+            <AnimatedSection
+              key={partner.name}
+              delay={i * 0.1}
+              className="w-[calc(50%-0.75rem)] md:w-[calc(33.333%-1rem)]"
+            >
+              <div className="flex flex-col items-center text-center gap-3 p-6 rounded-2xl bg-sand/30 hover:-translate-y-1 hover:shadow-md transition-all duration-300 h-full">
+                <HugeiconsIcon
+                  icon={partnerIcons[partner.icon]}
+                  size={28}
+                  color="var(--color-terracotta)"
+                  strokeWidth={1.5}
+                />
+                <div>
+                  <p className="font-dm text-sm text-espresso/80">{partner.name}</p>
+                  <p className="font-dm text-xs text-espresso/70 mt-1">{partner.product}</p>
+                </div>
               </div>
             </AnimatedSection>
           ))}

@@ -34,6 +34,14 @@ export const buffetDates = [
   },
 ];
 
+export const partners = [
+  { name: "Vorsicht Geschmack", product: "Wurstwaren", icon: "SausageIcon" as const },
+  { name: "Alter Pfarrhof", product: "Milchprodukte und Brot", icon: "MilkBottleIcon" as const },
+  { name: "Eis Engelchen", product: "Eis aus der Manufaktur", icon: "IceCream02Icon" as const },
+  { name: "Gutes aus Neuenrost", product: "Marmelade, Aufstriche und Pesto", icon: "JarIcon" as const },
+  { name: "Dilling's", product: "Eier und Kartoffeln", icon: "EggsIcon" as const },
+];
+
 export const promises = [
   {
     title: "Frisch vor Ort",
