@@ -1,100 +1,80 @@
 import type { Booking } from "@/lib/bookings-store";
+import { contact, SITE_URL } from "@/lib/content";
+import { formatGermanDate, formatTimestamp } from "@/lib/dates";
+import { createMailer, greeting, type OutgoingMail } from "@/lib/mailer";
 
-// Configure via Vercel env vars:
-//   SMTP_HOST     e.g. mail.gmx.net
-//   SMTP_PORT     e.g. 587
-//   SMTP_USER     e.g. trebelcafe@gmx.de
-//   SMTP_PASS     GMX password or app password
-//   NOTIFY_EMAIL  recipient for cafe notifications, defaults to SMTP_USER
+const LINE = "─────────────────────────────────────";
 
-async function createTransporter() {
-  const host = process.env.SMTP_HOST;
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-  if (!host || !user || !pass) return null;
-  const port = Number(process.env.SMTP_PORT ?? 587);
-  const nodemailer = await import("nodemailer");
-  return {
-    mailer: nodemailer.default.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      auth: { user, pass },
-    }),
-    user,
-  };
+type Draft = Omit<OutgoingMail, "from" | "to"> & { to?: string };
+
+// A failed mail must never undo the stored booking, so callers get false instead of an exception.
+async function deliver(compose: () => Draft): Promise<boolean> {
+  try {
+    const mailer = await createMailer();
+    if (!mailer) {
+      console.error("Booking mail not sent: SMTP is not configured");
+      return false;
+    }
+    await mailer.send({ to: mailer.cafeAddress, ...compose(), from: mailer.from });
+    return true;
+  } catch (error) {
+    console.error("Booking mail not sent", error);
+    return false;
+  }
 }
 
-export async function sendBookingNotification(booking: Booking): Promise<void> {
-  try {
-    const t = await createTransporter();
-    if (!t) return;
-    const to = process.env.NOTIFY_EMAIL ?? t.user;
+function extrasLabel({ extras }: Booking): string {
+  return [extras.kinderbett && "Kinderbett", extras.aufbettung && "Aufbettung"].filter(Boolean).join(", ") || "keine";
+}
 
-    const extras = [
-      booking.extras.kinderbett ? "Kinderbett" : "",
-      booking.extras.aufbettung ? "Aufbettung" : "",
-    ].filter(Boolean).join(", ");
-
-    const text = [
+export function sendBookingNotification(booking: Booking): Promise<boolean> {
+  return deliver(() => ({
+    replyTo: booking.email,
+    subject: `Neue Anfrage: ${booking.apartmentName} · ${formatGermanDate(booking.checkIn)}`,
+    text: [
       `Neue Buchungsanfrage: ${booking.apartmentName}`,
       "",
       `Name:      ${booking.name}`,
       `E-Mail:    ${booking.email}`,
       `Telefon:   ${booking.phone}`,
-      `Anreise:   ${booking.checkIn}`,
-      `Abreise:   ${booking.checkOut}`,
+      `Anreise:   ${formatGermanDate(booking.checkIn)}`,
+      `Abreise:   ${formatGermanDate(booking.checkOut)}`,
       `Nächte:    ${booking.nights}`,
       `Personen:  ${booking.persons}`,
-      extras ? `Extras:    ${extras}` : "",
+      `Extras:    ${extrasLabel(booking)}`,
       `Gesamt:    ${booking.estimatedTotal.toFixed(2)} €`,
-      booking.message ? `\nNachricht: ${booking.message}` : "",
+      ...(booking.message ? ["", `Nachricht: ${booking.message}`] : []),
       "",
       `Buchungs-ID: ${booking.id}`,
-      `Eingegangen: ${new Date(booking.createdAt).toLocaleString("de-DE")}`,
+      `Eingegangen: ${formatTimestamp(new Date(booking.createdAt))}`,
       "",
-      "─────────────────────────────────────",
+      LINE,
       "Bitte Anfrage im Admin-Panel bestätigen oder ablehnen:",
-      "https://dastrebelcafetribsees.de/admin",
-      "─────────────────────────────────────",
-    ].filter((l) => l !== undefined).join("\n");
-
-    await t.mailer.sendMail({
-      from: `"Trebel Café" <${t.user}>`,
-      to,
-      subject: `Neue Anfrage: ${booking.apartmentName} · ${booking.checkIn}`,
-      text,
-    });
-  } catch {
-    // Email failure must never break the booking flow
-  }
+      `${SITE_URL}/admin`,
+      LINE,
+    ].join("\n"),
+  }));
 }
 
-export async function sendBookingConfirmation(booking: Booking): Promise<void> {
-  try {
-    const t = await createTransporter();
-    if (!t) return;
-
-    const extras = [
-      booking.extras.kinderbett ? "Kinderbett" : "",
-      booking.extras.aufbettung ? "Aufbettung" : "",
-    ].filter(Boolean).join(", ");
-
-    const text = [
-      `Hallo ${booking.name},`,
+export function sendBookingConfirmation(booking: Booking): Promise<boolean> {
+  return deliver(() => ({
+    to: booking.email,
+    subject: `Buchungsbestätigung: ${booking.apartmentName} · ${formatGermanDate(booking.checkIn)}`,
+    text: [
+      greeting(booking.name),
       "",
       "wir freuen uns, Ihre Buchungsanfrage bestätigen zu können!",
       "",
       "Ihre Buchungsdetails:",
-      "─────────────────────────────────────",
+      LINE,
       `Unterkunft: ${booking.apartmentName}`,
-      `Anreise:    ${booking.checkIn}`,
-      `Abreise:    ${booking.checkOut}`,
+      `Anreise:    ${formatGermanDate(booking.checkIn)}`,
+      `Abreise:    ${formatGermanDate(booking.checkOut)}`,
       `Nächte:     ${booking.nights}`,
       `Personen:   ${booking.persons}`,
-      extras ? `Extras:     ${extras}` : "",
+      `Extras:     ${extrasLabel(booking)}`,
       `Gesamtpreis (ca.): ${booking.estimatedTotal.toFixed(2)} €`,
-      "─────────────────────────────────────",
+      LINE,
       "",
       "Damit Sie entspannt planen können, hier noch das Wichtigste:",
       "",
@@ -104,59 +84,41 @@ export async function sendBookingConfirmation(booking: Booking): Promise<void> {
       "Zahlung:  vor Ort bei Anreise, bar oder mit Karte",
       "",
       "Bei Fragen erreichen Sie uns unter:",
-      "trebelcafe@gmx.de",
-      "038320 649921",
+      contact.email,
+      contact.phone,
       "",
       "Wir freuen uns auf Ihren Besuch!",
       "",
       "Herzliche Grüße",
       "Ihr Trebel Café Tribsees",
-    ].filter((l) => l !== undefined).join("\n");
-
-    await t.mailer.sendMail({
-      from: `"Trebel Café" <${t.user}>`,
-      to: booking.email,
-      subject: `Buchungsbestätigung: ${booking.apartmentName} · ${booking.checkIn}`,
-      text,
-    });
-  } catch {
-    // Email failure must never break the status update
-  }
+    ].join("\n"),
+  }));
 }
 
-export async function sendBookingCancellation(booking: Booking): Promise<void> {
-  try {
-    const t = await createTransporter();
-    if (!t) return;
-
-    const text = [
-      `Hallo ${booking.name},`,
+export function sendBookingCancellation(booking: Booking, wasConfirmed: boolean): Promise<boolean> {
+  return deliver(() => ({
+    to: booking.email,
+    subject: `${wasConfirmed ? "Stornierung Ihrer Buchung" : "Ihre Anfrage"}: ${booking.apartmentName} · ${formatGermanDate(booking.checkIn)}`,
+    text: [
+      greeting(booking.name),
       "",
-      "leider müssen wir Ihnen mitteilen, dass wir Ihre Buchungsanfrage",
-      "für die folgende Unterkunft nicht annehmen können:",
+      ...(wasConfirmed
+        ? ["leider müssen wir Ihnen mitteilen, dass wir Ihre bereits bestätigte", "Buchung für die folgende Unterkunft stornieren müssen:"]
+        : ["leider müssen wir Ihnen mitteilen, dass wir Ihre Buchungsanfrage", "für die folgende Unterkunft nicht annehmen können:"]),
       "",
       `Unterkunft: ${booking.apartmentName}`,
-      `Anreise:    ${booking.checkIn}`,
-      `Abreise:    ${booking.checkOut}`,
+      `Anreise:    ${formatGermanDate(booking.checkIn)}`,
+      `Abreise:    ${formatGermanDate(booking.checkOut)}`,
       "",
       "Falls Sie Fragen haben oder einen alternativen Termin finden möchten,",
       "erreichen Sie uns gerne unter:",
-      "trebelcafe@gmx.de",
-      "038320 649921",
+      contact.email,
+      contact.phone,
       "",
       "Wir hoffen, Sie bald bei uns begrüßen zu dürfen.",
       "",
       "Herzliche Grüße",
       "Ihr Trebel Café Tribsees",
-    ].join("\n");
-
-    await t.mailer.sendMail({
-      from: `"Trebel Café" <${t.user}>`,
-      to: booking.email,
-      subject: `Ihre Anfrage: ${booking.apartmentName} · ${booking.checkIn}`,
-      text,
-    });
-  } catch {
-    // Email failure must never break the status update
-  }
+    ].join("\n"),
+  }));
 }

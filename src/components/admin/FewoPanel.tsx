@@ -2,11 +2,14 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { DayPicker } from "react-day-picker";
+import { de } from "react-day-picker/locale/de";
 import "react-day-picker/style.css";
 import type { Apartment, ApartmentPricing, ApartmentDiscounts } from "@/lib/fewo-utils";
 import type { Booking } from "@/lib/bookings-store";
+import { localDateKey } from "@/lib/dates";
 
 type Props = {
+  visible: boolean;
   initialApartments: Apartment[];
   initialGlobalBlockedDates: string[];
 };
@@ -25,11 +28,11 @@ function NumInput({
   unit?: string;
 }) {
   return (
-    <div>
-      <label className="block font-dm text-xs text-espresso/50 mb-1.5 uppercase tracking-wider">
+    <label className="block">
+      <span className="block font-dm text-xs text-espresso/50 mb-1.5 uppercase tracking-wider">
         {label}
-      </label>
-      <div className="flex items-center border border-sand rounded-lg focus-within:border-terracotta transition-colors bg-white">
+      </span>
+      <span className="flex items-center border border-sand rounded-lg focus-within:border-terracotta transition-colors bg-white">
         <input
           type="number"
           min={0}
@@ -39,8 +42,8 @@ function NumInput({
           className="flex-1 px-3 py-2.5 font-dm text-sm text-espresso focus:outline-none bg-transparent rounded-l-lg"
         />
         <span className="px-3 font-dm text-xs text-espresso/30 border-l border-sand">{unit}</span>
-      </div>
-    </div>
+      </span>
+    </label>
   );
 }
 
@@ -65,10 +68,12 @@ function PricingEditor({
       const res = await fetch(`/api/fewo/${apt.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...apt, pricing, discounts }),
+        body: JSON.stringify({ pricing, discounts }),
       });
       if (res.ok) {
-        onSaved(await res.json());
+        const saved: Apartment = await res.json();
+        setPricing(saved.pricing);
+        onSaved(saved);
         setSuccess(true);
         setTimeout(() => setSuccess(false), 2500);
       } else {
@@ -89,7 +94,9 @@ function PricingEditor({
         <div className="space-y-3">
           <NumInput label="Preis pro Nacht" value={pricing.perNight} onChange={(v) => setPricing({ ...pricing, perNight: v })} />
           <NumInput label="Kinderbett (einmalig)" value={pricing.kinderbettFee} onChange={(v) => setPricing({ ...pricing, kinderbettFee: v })} />
-          <NumInput label="Aufbettung (einmalig)" value={pricing.aufbettungFee} onChange={(v) => setPricing({ ...pricing, aufbettungFee: v })} />
+          {apt.pricing.aufbettungFee > 0 && (
+            <NumInput label="Aufbettung (einmalig)" value={pricing.aufbettungFee} onChange={(v) => setPricing({ ...pricing, aufbettungFee: v })} />
+          )}
           <NumInput label="Endreinigung" value={pricing.cleaningFee} onChange={(v) => setPricing({ ...pricing, cleaningFee: v })} />
         </div>
       </div>
@@ -111,10 +118,6 @@ function PricingEditor({
       </button>
     </div>
   );
-}
-
-function toLocalISO(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 // ─── Blocked Dates Editor ─────────────────────────────────────────────────────
@@ -195,11 +198,11 @@ function BlockedDatesEditor({
     const start = new Date(rangeFrom + "T00:00:00");
     const end = new Date(rangeTo + "T00:00:00");
     if (start > end) return;
-    const existing = new Set(blocked.map((d) => toLocalISO(d)));
+    const existing = new Set(blocked.map((d) => localDateKey(d)));
     const toAdd: Date[] = [];
     const curr = new Date(start);
     while (curr <= end) {
-      const key = toLocalISO(curr);
+      const key = localDateKey(curr);
       if (!existing.has(key)) toAdd.push(new Date(curr));
       curr.setDate(curr.getDate() + 1);
     }
@@ -212,7 +215,7 @@ function BlockedDatesEditor({
     setSaving(true);
     setError("");
     setSuccess(false);
-    const blockedDates = overrideDates ?? blocked.map((d) => toLocalISO(d));
+    const blockedDates = overrideDates ?? blocked.map((d) => localDateKey(d));
     try {
       const res = await fetch(`/api/fewo/${apt.id}/availability`, {
         method: "PUT",
@@ -258,8 +261,9 @@ function BlockedDatesEditor({
         <p className="font-dm text-xs text-espresso/50 uppercase tracking-wider">Zeitraum sperren</p>
         <div className="flex gap-2 items-end">
           <div className="flex-1">
-            <label className="block font-dm text-xs text-espresso/40 mb-1">Von</label>
+            <label htmlFor="sperre-von" className="block font-dm text-xs text-espresso/40 mb-1">Von</label>
             <input
+              id="sperre-von"
               type="date"
               value={rangeFrom}
               onChange={(e) => setRangeFrom(e.target.value)}
@@ -267,8 +271,9 @@ function BlockedDatesEditor({
             />
           </div>
           <div className="flex-1">
-            <label className="block font-dm text-xs text-espresso/40 mb-1">Bis</label>
+            <label htmlFor="sperre-bis" className="block font-dm text-xs text-espresso/40 mb-1">Bis</label>
             <input
+              id="sperre-bis"
               type="date"
               value={rangeTo}
               min={rangeFrom}
@@ -278,6 +283,7 @@ function BlockedDatesEditor({
           </div>
           <button
             onClick={addRange}
+            aria-label="Zeitraum hinzufügen"
             disabled={!rangeFrom || !rangeTo}
             className="px-4 py-2 bg-terracotta text-white font-dm text-sm rounded-lg hover:bg-[#7A331A] transition-colors disabled:opacity-40"
           >
@@ -306,11 +312,12 @@ function BlockedDatesEditor({
         <div className="admin-cal border border-sand rounded-xl overflow-hidden bg-white">
           <DayPicker
             mode="multiple"
+            locale={de}
             selected={blocked}
             onSelect={(days: Date[] | undefined) => {
               if (!isGlobal) {
                 const globalKeys = new Set(globalBlockedDates);
-                setBlocked((days ?? []).filter((d) => !globalKeys.has(toLocalISO(d))));
+                setBlocked((days ?? []).filter((d) => !globalKeys.has(localDateKey(d))));
               } else {
                 setBlocked(days ?? []);
               }
@@ -318,7 +325,7 @@ function BlockedDatesEditor({
             modifiers={{ global: globalDateObjs }}
             modifiersClassNames={{ global: "day-global" }}
             disabled={(date) =>
-              !isGlobal && globalBlockedDates.includes(toLocalISO(date))
+              !isGlobal && globalBlockedDates.includes(localDateKey(date))
             }
           />
         </div>
@@ -413,7 +420,7 @@ function BookingCard({
           <p className="font-playfair text-base text-espresso truncate">{booking.name}</p>
           <p className="font-dm text-xs text-espresso/50 mt-0.5">
             {booking.checkIn} → {booking.checkOut}
-            <span className="text-espresso/30"> · {booking.nights} Nacht{booking.nights !== 1 ? "e" : ""}</span>
+            <span className="text-espresso/30"> · {booking.nights} {booking.nights === 1 ? "Nacht" : "Nächte"}</span>
           </p>
         </div>
         <div className="text-right shrink-0">
@@ -512,7 +519,11 @@ function BookingsView({ apartmentId }: { apartmentId: string }) {
         body: JSON.stringify({ status }),
       });
       if (res.ok) {
+        const { mailSent }: { mailSent: boolean } = await res.json();
         setBookings((prev) => prev.map((b) => b.id === id ? { ...b, status } : b));
+        if (!mailSent) {
+          setActError("Status gespeichert, aber die E-Mail an den Gast ging nicht raus. Bitte selbst Bescheid geben.");
+        }
       } else {
         const e = await res.json().catch(() => ({}));
         setActError(`Fehler: ${(e as { error?: string }).error ?? "Unbekannt"}`);
@@ -615,7 +626,7 @@ const SECTIONS: { key: Section; label: string; icon: string }[] = [
   { key: "preise", label: "Preise", icon: "💶" },
 ];
 
-export default function FewoPanel({ initialApartments, initialGlobalBlockedDates }: Props) {
+export default function FewoPanel({ visible, initialApartments, initialGlobalBlockedDates }: Props) {
   const [apartments, setApartments] = useState<Apartment[]>(initialApartments);
   const [globalBlockedDates, setGlobalBlockedDates] = useState<string[]>(initialGlobalBlockedDates);
   const [activeApt, setActiveApt] = useState<string>(initialApartments[0]?.id ?? "");
@@ -685,7 +696,7 @@ export default function FewoPanel({ initialApartments, initialGlobalBlockedDates
           <p className="font-dm text-xs text-espresso/40 mt-0.5">{apt.name}</p>
         </div>
 
-        {activeSection === "anfragen" && <BookingsView key={apt.id} apartmentId={apt.id} />}
+        {visible && activeSection === "anfragen" && <BookingsView key={apt.id} apartmentId={apt.id} />}
         {activeSection === "gesperrt" && (
           <BlockedDatesEditor
             key={apt.id + "-blocked"}

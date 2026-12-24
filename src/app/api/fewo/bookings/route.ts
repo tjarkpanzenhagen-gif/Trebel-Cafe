@@ -1,147 +1,109 @@
-import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { readBookings, writeBookings, getKinderbettBookedPeriods } from "@/lib/bookings-store";
-import { readFewo } from "@/lib/fewo-store";
-import { calculatePrice, isAufbettungRequired } from "@/lib/fewo-utils";
-import { sendBookingNotification } from "@/lib/email";
+import { revalidatePath } from "next/cache";
+import { NextRequest, NextResponse } from "next/server";
+import { errorResponse, serverError, unauthorized } from "@/lib/api";
 import { isAuthenticated } from "@/lib/auth";
+import { overlaps, readBookings, writeBookings, type Booking } from "@/lib/bookings-store";
+import { isDateKey, nightsBetween, todayInBerlin } from "@/lib/dates";
+import { sendBookingNotification } from "@/lib/email";
+import { readFewo } from "@/lib/fewo-store";
+import { calculatePrice, isAufbettungRequired, MAX_NIGHTS } from "@/lib/fewo-utils";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
-import { todayInBerlin } from "@/lib/dates";
+import { withStoreLock } from "@/lib/store";
 
 export async function GET(request: NextRequest) {
-  if (!isAuthenticated(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!isAuthenticated(request)) return unauthorized();
   try {
-    const data = await readBookings();
-    return NextResponse.json(data);
+    return NextResponse.json(await readBookings());
   } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 500 });
+    return serverError(e);
   }
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function POST(request: NextRequest) {
   try {
     if (!rateLimit(`booking:${clientIp(request)}`, 5, 10 * 60 * 1000)) {
-      return NextResponse.json(
-        { error: "Zu viele Anfragen. Bitte später erneut versuchen." },
-        { status: 429 }
-      );
+      return errorResponse(429, "Zu viele Anfragen. Bitte später erneut versuchen.");
     }
 
     const body = await request.json();
-    const { apartmentId, checkIn, checkOut, name, email, phone, persons, extras, message } = body;
+    const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+    const { checkIn, checkOut } = body;
+    const name = text(body.name).replace(/\s+/g, " ");
+    const email = text(body.email);
+    const phone = text(body.phone);
+    const message = text(body.message);
 
-    if (!apartmentId || !checkIn || !checkOut || !name || !email || !phone) {
-      return NextResponse.json({ error: "Fehlende Pflichtfelder" }, { status: 400 });
+    if (!body.apartmentId || !checkIn || !checkOut || !name || !email || !phone) {
+      return errorResponse(400, "Fehlende Pflichtfelder");
     }
-    if (!EMAIL_RE.test(String(email))) {
-      return NextResponse.json({ error: "Ungültige E-Mail-Adresse" }, { status: 400 });
+    if (!EMAIL_RE.test(email)) return errorResponse(400, "Ungültige E-Mail-Adresse");
+    if (name.length > 100 || email.length > 200 || phone.length > 50 || message.length > 1000) {
+      return errorResponse(400, "Eingabe zu lang");
     }
-    if (!DATE_RE.test(String(checkIn)) || !DATE_RE.test(String(checkOut))) {
-      return NextResponse.json({ error: "Ungültiges Datumsformat" }, { status: 400 });
-    }
-    if (String(checkIn) >= String(checkOut)) {
-      return NextResponse.json({ error: "Abreisedatum muss nach Anreisedatum liegen" }, { status: 400 });
-    }
-    if (String(checkIn) < todayInBerlin()) {
-      return NextResponse.json({ error: "Anreisedatum liegt in der Vergangenheit" }, { status: 400 });
-    }
-    if (String(name).length > 100 || String(phone).length > 50 || String(message ?? "").length > 1000) {
-      return NextResponse.json({ error: "Eingabe zu lang" }, { status: 400 });
-    }
+    if (!isDateKey(checkIn) || !isDateKey(checkOut)) return errorResponse(400, "Ungültiges Datumsformat");
+    if (checkIn >= checkOut) return errorResponse(400, "Abreisedatum muss nach Anreisedatum liegen");
+    if (checkIn < todayInBerlin()) return errorResponse(400, "Anreisedatum liegt in der Vergangenheit");
+    const nights = nightsBetween(checkIn, checkOut);
+    if (nights > MAX_NIGHTS) return errorResponse(400, `Bitte höchstens ${MAX_NIGHTS} Nächte anfragen`);
 
-    const safeExtras = {
-      kinderbett: Boolean(extras?.kinderbett),
-      aufbettung: Boolean(extras?.aufbettung),
+    const fewo = await readFewo();
+    const apartment = fewo.apartments.find((a) => a.id === body.apartmentId);
+    if (!apartment) return errorResponse(404, "Ferienwohnung nicht gefunden");
+
+    const isBlocked = [...fewo.globalBlockedDates, ...apartment.blockedDates].some(
+      (day) => day >= checkIn && day < checkOut
+    );
+    if (isBlocked) return errorResponse(409, "Der Zeitraum enthält gesperrte Tage");
+
+    const kinderbett = Boolean(body.extras?.kinderbett);
+    const maxPersons = apartment.maxPersons + (kinderbett ? 1 : 0);
+    const persons = Math.max(1, Math.min(maxPersons, Math.round(Number(body.persons) || 1)));
+    const extras = {
+      kinderbett,
+      aufbettung: Boolean(body.extras?.aufbettung) || isAufbettungRequired(persons, apartment.pricing),
     };
 
-    // Server-side conflict checks
-    const [bookingsData, fewoData] = await Promise.all([readBookings(), readFewo()]);
-
-    const safeAptId = String(apartmentId).slice(0, 50);
-    const safeCheckIn = String(checkIn).slice(0, 10);
-    const safeCheckOut = String(checkOut).slice(0, 10);
-
-    const apt = fewoData.apartments.find((a) => a.id === safeAptId);
-    if (!apt) {
-      return NextResponse.json({ error: "Ferienwohnung nicht gefunden" }, { status: 404 });
-    }
-
-    const personsMax = apt.maxPersons + (safeExtras.kinderbett ? 1 : 0);
-    const safePersons = Math.max(1, Math.min(personsMax, Math.round(Number(persons) || 1)));
-    const safeNights = Math.max(0, Math.min(365, Math.round(
-      (new Date(safeCheckOut + "T00:00:00Z").getTime() - new Date(safeCheckIn + "T00:00:00Z").getTime()) /
-        (1000 * 60 * 60 * 24)
-    )));
-
-    if (isAufbettungRequired(safePersons, apt.pricing)) {
-      safeExtras.aufbettung = true;
-    }
-    const safeTotal = calculatePrice(safeNights, safeExtras, apt.pricing, apt.discounts).total;
-
-    // Blocked dates check (global + per-apartment)
-    const blockedSet = new Set([
-      ...(fewoData.globalBlockedDates ?? []),
-      ...(apt.blockedDates ?? []),
-    ]);
-    for (let d = new Date(safeCheckIn + "T00:00:00Z"); d < new Date(safeCheckOut + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + 1)) {
-      if (blockedSet.has(d.toISOString().slice(0, 10))) {
-        return NextResponse.json({ error: "Der Zeitraum enthält gesperrte Tage" }, { status: 409 });
-      }
-    }
-
-    // Existing booking overlap check (pending + confirmed)
-    const hasOverlap = bookingsData.bookings.some(
-      (b) =>
-        b.apartmentId === safeAptId &&
-        (b.status === "pending" || b.status === "confirmed") &&
-        b.checkIn < safeCheckOut &&
-        b.checkOut > safeCheckIn
-    );
-    if (hasOverlap) {
-      return NextResponse.json({ error: "Der Zeitraum ist bereits belegt" }, { status: 409 });
-    }
-
-    // Only one Kinderbett exists across both apartments
-    if (safeExtras.kinderbett) {
-      const kinderbettConflict = getKinderbettBookedPeriods(bookingsData.bookings).some(
-        (p) => p.checkIn < safeCheckOut && p.checkOut > safeCheckIn
-      );
-      if (kinderbettConflict) {
-        return NextResponse.json(
-          { error: "Das Kinderbett ist im gewählten Zeitraum bereits vergeben" },
-          { status: 409 }
-        );
-      }
-    }
-
-    const data = bookingsData;
-    const booking = {
+    const booking: Booking = {
       id: randomUUID(),
-      apartmentId: safeAptId,
-      apartmentName: apt.name,
-      checkIn: safeCheckIn,
-      checkOut: safeCheckOut,
-      nights: safeNights,
-      name: String(name).slice(0, 100),
-      email: String(email).slice(0, 200),
-      phone: String(phone).slice(0, 50),
-      persons: safePersons,
-      extras: safeExtras,
-      message: String(message ?? "").slice(0, 1000),
-      estimatedTotal: safeTotal,
-      status: "pending" as const,
+      apartmentId: apartment.id,
+      apartmentName: apartment.name,
+      checkIn,
+      checkOut,
+      nights,
+      name,
+      email,
+      phone,
+      persons,
+      extras,
+      message,
+      estimatedTotal: calculatePrice(nights, extras, apartment.pricing, apartment.discounts).total,
+      status: "pending",
       createdAt: new Date().toISOString(),
     };
-    data.bookings.push(booking);
-    await writeBookings(data);
+
+    const conflict = await withStoreLock("bookings", async () => {
+      const data = await readBookings();
+      const parallel = data.bookings.filter((b) => overlaps(b, checkIn, checkOut));
+      if (parallel.some((b) => b.apartmentId === apartment.id)) {
+        return errorResponse(409, "Der Zeitraum ist bereits belegt");
+      }
+      // Only one Kinderbett exists across both apartments
+      if (kinderbett && parallel.some((b) => b.extras.kinderbett)) {
+        return errorResponse(409, "Das Kinderbett ist im gewählten Zeitraum bereits vergeben");
+      }
+      data.bookings.push(booking);
+      await writeBookings(data);
+      return null;
+    });
+    if (conflict) return conflict;
+
+    revalidatePath("/", "layout");
     await sendBookingNotification(booking);
     return NextResponse.json(booking, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "Buchung konnte nicht gespeichert werden" }, { status: 500 });
+  } catch (e) {
+    return serverError(e, "Buchung konnte nicht gespeichert werden");
   }
 }

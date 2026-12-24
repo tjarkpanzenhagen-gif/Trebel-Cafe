@@ -1,33 +1,32 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import FewoPanel from "@/components/admin/FewoPanel";
 import type { Apartment } from "@/lib/fewo-utils";
+import type { MenuItem } from "@/lib/menu-store";
 
-type Kategorie = "wochenkarte" | "kuchenUndGebaeck" | "getraenke";
+type Kategorie = MenuItem["kategorie"];
 type TabKey = Kategorie | "fewo";
-
-type MenuItem = {
-  id: string;
-  name: string;
-  description: string;
-  price: string;
-  vegan: boolean;
-  vegetarisch: boolean;
-  glutenfrei: boolean;
-  kategorie: Kategorie;
-};
 
 type FormData = Omit<MenuItem, "id">;
 
-const TABS: { key: TabKey; label: string }[] = [
-  { key: "wochenkarte", label: "Wochenkarte" },
-  { key: "kuchenUndGebaeck", label: "Kuchen & Gebäck" },
-  { key: "getraenke", label: "Getränke" },
-  { key: "fewo", label: "🏠 Ferienwohnungen" },
-];
+const KATEGORIEN: Record<Kategorie, string> = {
+  wochenkarte: "Wochenkarte",
+  fruehstueck: "Frühstück",
+  fruehstueckExtras: "Frühstücksextras",
+  mittagskarte: "Mittagskarte",
+  kuchenUndGebaeck: "Kuchen & Gebäck",
+  wein: "Wein & Sekt",
+  heissgetraenke: "Heißgetränke",
+  softgetraenke: "Softgetränke",
+  bier: "Bier",
+  eisKaltgetraenke: "Eis-Kaltgetränke",
+};
+
+const KATEGORIE_ENTRIES = Object.entries(KATEGORIEN) as [Kategorie, string][];
+const TABS: [TabKey, string][] = [...KATEGORIE_ENTRIES, ["fewo", "🏠 Ferienwohnungen"]];
 
 const EMPTY_FORM: FormData = {
   name: "",
@@ -92,6 +91,23 @@ function ItemCard({
   );
 }
 
+function openModal(dialog: HTMLDialogElement | null) {
+  if (dialog && !dialog.open) dialog.showModal();
+}
+
+function Dialog({ label, className, onClose, children }: { label: string; className: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <dialog
+      ref={openModal}
+      aria-label={label}
+      onClose={onClose}
+      className={`m-auto w-[calc(100%-2rem)] bg-white rounded-2xl shadow-xl backdrop:bg-espresso/40 backdrop:backdrop-blur-sm ${className}`}
+    >
+      {children}
+    </dialog>
+  );
+}
+
 function Modal({
   form,
   editingId,
@@ -110,109 +126,113 @@ function Modal({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-espresso/40 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
-        <div className="p-6 border-b border-sand">
-          <h2 className="font-playfair text-xl text-espresso">
-            {editingId ? "Gericht bearbeiten" : "Neues Gericht"}
-          </h2>
+    <Dialog label={editingId ? "Gericht bearbeiten" : "Neues Gericht"} className="max-w-md" onClose={onClose}>
+      <div className="p-6 border-b border-sand">
+        <h2 className="font-playfair text-xl text-espresso">
+          {editingId ? "Gericht bearbeiten" : "Neues Gericht"}
+        </h2>
+      </div>
+      <div className="p-6 space-y-4">
+        <div>
+          <label htmlFor="gericht-name" className="block font-dm text-sm text-espresso/70 mb-1">Name *</label>
+          <input
+            id="gericht-name"
+            type="text"
+            value={form.name}
+            onChange={(e) => onChange({ ...form, name: e.target.value })}
+            className="w-full border border-sand rounded-lg px-3 py-2 font-dm text-sm text-espresso focus:outline-none focus:border-terracotta transition-colors"
+          />
         </div>
-        <div className="p-6 space-y-4">
-          <div>
-            <label className="block font-dm text-sm text-espresso/70 mb-1">Name *</label>
+        <div>
+          <label htmlFor="gericht-beschreibung" className="block font-dm text-sm text-espresso/70 mb-1">Beschreibung</label>
+          <textarea
+            id="gericht-beschreibung"
+            value={form.description}
+            onChange={(e) => onChange({ ...form, description: e.target.value })}
+            rows={2}
+            className="w-full border border-sand rounded-lg px-3 py-2 font-dm text-sm text-espresso focus:outline-none focus:border-terracotta transition-colors resize-none"
+          />
+        </div>
+        <div>
+          <label htmlFor="gericht-preis" className="block font-dm text-sm text-espresso/70 mb-1">Preis *</label>
+          <div className="flex items-center border border-sand rounded-lg focus-within:border-terracotta transition-colors">
             <input
+              id="gericht-preis"
               type="text"
-              value={form.name}
-              onChange={(e) => onChange({ ...form, name: e.target.value })}
-              className="w-full border border-sand rounded-lg px-3 py-2 font-dm text-sm text-espresso focus:outline-none focus:border-terracotta transition-colors"
+              value={form.price}
+              onChange={(e) => onChange({ ...form, price: e.target.value })}
+              placeholder="9,90"
+              className="flex-1 px-3 py-2 font-dm text-sm text-espresso focus:outline-none bg-transparent rounded-l-lg"
             />
-          </div>
-          <div>
-            <label className="block font-dm text-sm text-espresso/70 mb-1">Beschreibung *</label>
-            <textarea
-              value={form.description}
-              onChange={(e) => onChange({ ...form, description: e.target.value })}
-              rows={2}
-              className="w-full border border-sand rounded-lg px-3 py-2 font-dm text-sm text-espresso focus:outline-none focus:border-terracotta transition-colors resize-none"
-            />
-          </div>
-          <div>
-            <label className="block font-dm text-sm text-espresso/70 mb-1">Preis *</label>
-            <div className="flex items-center border border-sand rounded-lg focus-within:border-terracotta transition-colors">
-              <input
-                type="text"
-                value={form.price}
-                onChange={(e) => onChange({ ...form, price: e.target.value })}
-                placeholder="9,90"
-                className="flex-1 px-3 py-2 font-dm text-sm text-espresso focus:outline-none bg-transparent rounded-l-lg"
-              />
-              <span className="px-3 font-dm text-sm text-espresso/40">€</span>
-            </div>
-          </div>
-          <div>
-            <label className="block font-dm text-sm text-espresso/70 mb-2">Kategorie *</label>
-            <select
-              value={form.kategorie}
-              onChange={(e) =>
-                onChange({ ...form, kategorie: e.target.value as Kategorie })
-              }
-              className="w-full border border-sand rounded-lg px-3 py-2 font-dm text-sm text-espresso focus:outline-none focus:border-terracotta transition-colors bg-white"
-            >
-              {TABS.filter((t) => t.key !== "fewo").map((t) => (
-                <option key={t.key} value={t.key}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <p className="font-dm text-sm text-espresso/70 mb-2">Eigenschaften</p>
-            <div className="flex flex-col gap-2">
-              {(["vegan", "vegetarisch", "glutenfrei"] as const).map((flag) => (
-                <label key={flag} className="flex items-center gap-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form[flag]}
-                    onChange={(e) => onChange({ ...form, [flag]: e.target.checked })}
-                    className="w-4 h-4 accent-terracotta"
-                  />
-                  <span className="font-dm text-sm text-espresso capitalize">{flag}</span>
-                </label>
-              ))}
-            </div>
+            <span className="px-3 font-dm text-sm text-espresso/40">€</span>
           </div>
         </div>
-        <div className="p-6 border-t border-sand flex gap-3 justify-end items-center">
-          {saveError && (
-            <p className="font-dm text-xs text-red-600 mr-auto">{saveError}</p>
-          )}
-          <button
-            onClick={onClose}
-            className="px-4 py-2 font-dm text-sm text-espresso/60 hover:text-espresso transition-colors"
+        <div>
+          <label htmlFor="gericht-kategorie" className="block font-dm text-sm text-espresso/70 mb-2">Kategorie *</label>
+          <select
+            id="gericht-kategorie"
+            value={form.kategorie}
+            onChange={(e) =>
+              onChange({ ...form, kategorie: e.target.value as Kategorie })
+            }
+            className="w-full border border-sand rounded-lg px-3 py-2 font-dm text-sm text-espresso focus:outline-none focus:border-terracotta transition-colors bg-white"
           >
-            Abbrechen
-          </button>
-          <button
-            onClick={onSave}
-            disabled={saving}
-            className="px-5 py-2 bg-terracotta text-white font-dm text-sm rounded-lg hover:bg-[#7A331A] transition-colors disabled:opacity-50"
-          >
-            {saving ? "Speichern…" : "Speichern"}
-          </button>
+            {KATEGORIE_ENTRIES.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <p className="font-dm text-sm text-espresso/70 mb-2">Eigenschaften</p>
+          <div className="flex flex-col gap-2">
+            {(["vegan", "vegetarisch", "glutenfrei"] as const).map((flag) => (
+              <label key={flag} className="flex items-center gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form[flag]}
+                  onChange={(e) => onChange({ ...form, [flag]: e.target.checked })}
+                  className="w-4 h-4 accent-terracotta"
+                />
+                <span className="font-dm text-sm text-espresso capitalize">{flag}</span>
+              </label>
+            ))}
+          </div>
         </div>
       </div>
-    </div>
+      <div className="p-6 border-t border-sand flex gap-3 justify-end items-center">
+        {saveError && (
+          <p role="alert" className="font-dm text-xs text-red-600 mr-auto">{saveError}</p>
+        )}
+        <button
+          onClick={(e) => e.currentTarget.closest("dialog")?.close()}
+          className="px-4 py-2 font-dm text-sm text-espresso/60 hover:text-espresso transition-colors"
+        >
+          Abbrechen
+        </button>
+        <button
+          onClick={onSave}
+          disabled={saving}
+          className="px-5 py-2 bg-terracotta text-white font-dm text-sm rounded-lg hover:bg-[#7A331A] transition-colors disabled:opacity-50"
+        >
+          {saving ? "Speichern…" : "Speichern"}
+        </button>
+      </div>
+    </Dialog>
   );
 }
 
 export default function AdminDashboardClient({
+  initialItems,
   initialFewoApartments,
   initialGlobalBlockedDates,
 }: {
+  initialItems: MenuItem[];
   initialFewoApartments: Apartment[];
   initialGlobalBlockedDates: string[];
 }) {
-  const [items, setItems] = useState<MenuItem[]>([]);
+  const [items, setItems] = useState<MenuItem[]>(initialItems);
   const [activeTab, setActiveTab] = useState<TabKey>("wochenkarte");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -220,21 +240,12 @@ export default function AdminDashboardClient({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState("");
   const router = useRouter();
-
-  const loadItems = useCallback(async () => {
-    const res = await fetch("/api/menu");
-    if (res.ok) setItems(await res.json());
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadItems();
-  }, [loadItems]);
 
   function openCreate() {
     setEditingId(null);
-    setForm({ ...EMPTY_FORM, kategorie: (activeTab as Kategorie) || "wochenkarte" });
+    setForm({ ...EMPTY_FORM, kategorie: activeTab === "fewo" ? "wochenkarte" : activeTab });
     setModalOpen(true);
   }
 
@@ -253,54 +264,45 @@ export default function AdminDashboardClient({
   }
 
   async function handleSave() {
-    if (!form.name.trim() || !form.description.trim() || !form.price.trim()) return;
+    const price = form.price.trim();
+    if (!form.name.trim() || !price) {
+      setSaveError("Bitte Name und Preis angeben.");
+      return;
+    }
     setSaving(true);
     setSaveError("");
-    const priceWithEuro = form.price.trim().endsWith("€")
-      ? form.price.trim()
-      : `${form.price.trim()} €`;
-    const formToSend = { ...form, price: priceWithEuro };
     try {
-      if (editingId) {
-        const res = await fetch(`/api/menu/${editingId}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formToSend),
-        });
-        if (res.ok) {
-          const updated: MenuItem = await res.json();
-          setItems((prev) => prev.map((i) => (i.id === editingId ? updated : i)));
-          setModalOpen(false);
-        } else {
-          const err = await res.json().catch(() => ({}));
-          setSaveError(`Fehler ${res.status}: ${(err as { error?: string }).error ?? "Unbekannt"}`);
-        }
-      } else {
-        const res = await fetch("/api/menu", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formToSend),
-        });
-        if (res.ok) {
-          const created: MenuItem = await res.json();
-          setItems((prev) => [...prev, created]);
-          setActiveTab(created.kategorie);
-          setModalOpen(false);
-        } else {
-          const err = await res.json().catch(() => ({}));
-          setSaveError(`Fehler ${res.status}: ${(err as { error?: string }).error ?? "Unbekannt"}`);
-        }
+      const res = await fetch(editingId ? `/api/menu/${editingId}` : "/api/menu", {
+        method: editingId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, price: price.endsWith("€") ? price : `${price} €` }),
+      });
+      if (!res.ok) {
+        const err: { error?: string } = await res.json().catch(() => ({}));
+        setSaveError(`Fehler ${res.status}: ${err.error ?? "Unbekannt"}`);
+        return;
       }
+      const saved: MenuItem = await res.json();
+      setItems((prev) => (editingId ? prev.map((i) => (i.id === editingId ? saved : i)) : [...prev, saved]));
+      setActiveTab(saved.kategorie);
+      setModalOpen(false);
+    } catch {
+      setSaveError("Netzwerkfehler. Bitte erneut versuchen.");
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete(id: string) {
-    const res = await fetch(`/api/menu/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      setItems((prev) => prev.filter((i) => i.id !== id));
+    setDeleteError("");
+    setSaving(true);
+    const res = await fetch(`/api/menu/${id}`, { method: "DELETE" }).catch(() => null);
+    setSaving(false);
+    if (!res?.ok) {
+      setDeleteError("Löschen fehlgeschlagen. Bitte erneut versuchen.");
+      return;
     }
+    setItems((prev) => prev.filter((i) => i.id !== id));
     setDeleteConfirm(null);
   }
 
@@ -310,9 +312,7 @@ export default function AdminDashboardClient({
   }
 
   const isMenuTab = activeTab !== "fewo";
-  const tabItems = isMenuTab
-    ? items.filter((i) => i.kategorie === (activeTab as Kategorie))
-    : [];
+  const tabItems = items.filter((i) => i.kategorie === activeTab);
 
   return (
     <div className="min-h-screen bg-cream">
@@ -321,6 +321,7 @@ export default function AdminDashboardClient({
         <div className="flex items-center gap-5">
           <Link
             href="/"
+            target="_blank"
             className="font-dm text-sm text-espresso/50 hover:text-terracotta transition-colors"
           >
             ← Zur Website
@@ -337,26 +338,27 @@ export default function AdminDashboardClient({
 
       <div className="max-w-5xl mx-auto px-6 py-8">
         {/* Tabs */}
-        <div className="flex gap-1 border-b border-sand mb-8">
-          {TABS.map((tab) => (
+        <div className="flex flex-wrap gap-1 border-b border-sand mb-8">
+          {TABS.map(([key, label]) => (
             <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              key={key}
+              onClick={() => setActiveTab(key)}
+              aria-pressed={activeTab === key}
               className={`font-dm text-sm px-4 py-2.5 border-b-2 transition-colors -mb-px ${
-                activeTab === tab.key
+                activeTab === key
                   ? "border-terracotta text-terracotta"
                   : "border-transparent text-espresso/50 hover:text-espresso"
               }`}
             >
-              {tab.label}
+              {label}
             </button>
           ))}
         </div>
 
-        {/* FeWo Panel */}
-        {activeTab === "fewo" && (
-          <FewoPanel initialApartments={initialFewoApartments} initialGlobalBlockedDates={initialGlobalBlockedDates} />
-        )}
+        {/* Stays mounted: the panel saves whole lists, so it must not fall back to its initial props */}
+        <div hidden={isMenuTab}>
+          <FewoPanel visible={!isMenuTab} initialApartments={initialFewoApartments} initialGlobalBlockedDates={initialGlobalBlockedDates} />
+        </div>
 
         {/* Menu tab content */}
         {isMenuTab && (
@@ -412,28 +414,35 @@ export default function AdminDashboardClient({
 
       {/* Delete confirmation */}
       {deleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-espresso/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-xl p-6 max-w-sm w-full">
-            <h3 className="font-playfair text-lg text-espresso mb-2">Gericht löschen?</h3>
-            <p className="font-dm text-sm text-espresso/60 mb-6">
-              Diese Aktion kann nicht rückgängig gemacht werden.
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button
-                onClick={() => setDeleteConfirm(null)}
-                className="px-4 py-2 font-dm text-sm text-espresso/60 hover:text-espresso transition-colors"
-              >
-                Abbrechen
-              </button>
-              <button
-                onClick={() => handleDelete(deleteConfirm)}
-                className="px-5 py-2 bg-red-500 text-white font-dm text-sm rounded-lg hover:bg-red-600 transition-colors"
-              >
-                Löschen
-              </button>
-            </div>
+        <Dialog
+          label="Gericht löschen?"
+          className="p-6 max-w-sm"
+          onClose={() => {
+            setDeleteConfirm(null);
+            setDeleteError("");
+          }}
+        >
+          <h3 className="font-playfair text-lg text-espresso mb-2">Gericht löschen?</h3>
+          <p className="font-dm text-sm text-espresso/60 mb-6">
+            Diese Aktion kann nicht rückgängig gemacht werden.
+          </p>
+          {deleteError && <p role="alert" className="font-dm text-xs text-red-600 mb-4">{deleteError}</p>}
+          <div className="flex gap-3 justify-end">
+            <button
+              onClick={(e) => e.currentTarget.closest("dialog")?.close()}
+              className="px-4 py-2 font-dm text-sm text-espresso/60 hover:text-espresso transition-colors"
+            >
+              Abbrechen
+            </button>
+            <button
+              onClick={() => handleDelete(deleteConfirm)}
+              disabled={saving}
+              className="px-5 py-2 bg-red-500 text-white font-dm text-sm rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50"
+            >
+              Löschen
+            </button>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

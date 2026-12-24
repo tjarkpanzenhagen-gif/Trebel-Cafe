@@ -4,8 +4,6 @@ import WeeklyMenuTeaser from "@/components/fewo/WeeklyMenuTeaser";
 import SectionLabel from "@/components/ui/SectionLabel";
 import type { Metadata } from "next";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "Ferienwohnungen | Trebel Café",
   description:
@@ -17,7 +15,7 @@ export default async function FerienwohnungenPage() {
   const data = await readFewo();
 
   return (
-    <main>
+    <>
       {/* Hero */}
       <section className="bg-espresso text-cream py-24 px-6 text-center relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-b from-terracotta/10 via-transparent to-transparent pointer-events-none" />
@@ -56,12 +54,12 @@ export default async function FerienwohnungenPage() {
       {/* Apartments */}
       <section className="bg-cream">
         {data.apartments.map((apt, i) => (
-          <ApartmentCard key={apt.id} apartment={apt} delay={i * 0.1} />
+          <ApartmentCard key={apt.id} apartment={apt} first={i === 0} />
         ))}
       </section>
 
       {/* Weekly menu teaser */}
       <WeeklyMenuTeaser />
-    </main>
+    </>
   );
 }

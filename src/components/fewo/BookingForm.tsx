@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useSyncExternalStore } from "react";
 import { DayPicker } from "react-day-picker";
+import { de } from "react-day-picker/locale/de";
 import "react-day-picker/style.css";
+import { formatGermanDate, localDateKey, nightsBetween, todayInBerlin } from "@/lib/dates";
+import { centerInView } from "@/lib/center-in-view";
 import type { ApartmentPricing, ApartmentDiscounts } from "@/lib/fewo-utils";
-import { calculatePrice, isAufbettungRequired } from "@/lib/fewo-utils";
+import { calculatePrice, isAufbettungRequired, MAX_NIGHTS } from "@/lib/fewo-utils";
 
 type Props = {
   apartmentName: string;
@@ -14,57 +17,13 @@ type Props = {
   discounts: ApartmentDiscounts;
   blockedDates: string[];
   bookedDates: string[];
+  renderedOn: string;
 };
 
-function localDateKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+const noSubscription = () => () => {};
 
-function getNights(from: Date | undefined, to: Date | undefined): number {
-  if (!from || !to) return 0;
-  const diff = to.getTime() - from.getTime();
-  return Math.max(0, Math.round(diff / (1000 * 60 * 60 * 24)));
-}
-
-function hasInvalidInRange(
-  from: Date | undefined,
-  to: Date | undefined,
-  blockedDates: string[],
-  bookedDates: string[]
-): boolean {
-  if (!from || !to) return false;
-  const blocked = new Set(blockedDates);
-  const booked = new Set(bookedDates);
-  for (let d = new Date(from); d < to; d.setDate(d.getDate() + 1)) {
-    const key = localDateKey(d);
-    if (blocked.has(key) || booked.has(key)) return true;
-  }
-  return false;
-}
-
-// A day that's occupied because another stay starts that day is still a valid
-// checkout day for a new stay (checkout ~10:00, next check-in ~14:00). Only
-// disable it outright when it's not being chosen as a range end, or when the
-// range up to (but excluding) it still contains another blocked/booked night.
-function isDateDisabled(
-  date: Date,
-  today: Date,
-  rangeFrom: Date | undefined,
-  rangeTo: Date | undefined,
-  blockedDates: string[],
-  bookedDates: string[]
-): boolean {
-  if (date < today) return true;
-  const key = localDateKey(date);
-  if (new Set(blockedDates).has(key)) return true;
-  if (!new Set(bookedDates).has(key)) return false;
-  if (rangeFrom && !rangeTo && date > rangeFrom) {
-    return hasInvalidInRange(rangeFrom, date, blockedDates, bookedDates);
-  }
-  return true;
+function atMidnight(dateKey: string): Date {
+  return new Date(dateKey + "T00:00:00");
 }
 
 export default function BookingForm({
@@ -75,7 +34,10 @@ export default function BookingForm({
   discounts,
   blockedDates,
   bookedDates,
+  renderedOn,
 }: Props) {
+  // The page is rendered ahead of time: start with its date, then switch to the current one.
+  const today = useSyncExternalStore(noSubscription, todayInBerlin, () => renderedOn);
   const showAufbettung = pricing.aufbettungFee > 0;
 
   const [range, setRange] = useState<{ from: Date | undefined; to: Date | undefined }>({
@@ -103,7 +65,7 @@ export default function BookingForm({
 
   const checkIn = range.from ? localDateKey(range.from) : "";
   const checkOut = range.to ? localDateKey(range.to) : "";
-  const nights = getNights(range.from, range.to);
+  const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
 
   useEffect(() => {
     if (!extras.kinderbett || !checkIn || !checkOut) {
@@ -116,7 +78,7 @@ export default function BookingForm({
     setKinderbettLoading(true);
     setKinderbettStatus(null);
     fetch(`/api/fewo/kinderbett-availability?checkIn=${checkIn}&checkOut=${checkOut}`)
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!cancelled) { setKinderbettStatus(data); setKinderbettLoading(false); }
       })
@@ -126,24 +88,41 @@ export default function BookingForm({
     return () => { cancelled = true; };
   }, [extras.kinderbett, checkIn, checkOut]);
 
-  const bookedDateObjs = useMemo(
-    () => bookedDates.map((d) => new Date(d + "T00:00:00")),
-    [bookedDates]
+  const calendar = useMemo(
+    () => ({
+      booked: bookedDates.map(atMidnight),
+      blocked: blockedDates.map(atMidnight),
+      blockedKeys: new Set(blockedDates),
+      unavailableKeys: [...new Set([...blockedDates, ...bookedDates])].sort(),
+    }),
+    [blockedDates, bookedDates]
   );
 
-  const blockedDateObjs = useMemo(
-    () => blockedDates.map((d) => new Date(d + "T00:00:00")),
-    [blockedDates]
-  );
+  function hasUnavailableNight(from: string, to: string): boolean {
+    return calendar.unavailableKeys.some((day) => day >= from && day < to);
+  }
+
+  // A day that is taken because another stay starts on it is still a valid checkout day
+  // (checkout until 10:00, check-in from 14:00), as long as every night before it is free.
+  // Clicking the current checkout day again would make it the new arrival day.
+  function isDateDisabled(date: Date): boolean {
+    const day = localDateKey(date);
+    if (day < today || calendar.blockedKeys.has(day)) return true;
+    if (!calendar.unavailableKeys.includes(day)) return false;
+    const isChoosingCheckout = checkIn && day > checkIn && day !== checkOut;
+    return !isChoosingCheckout || hasUnavailableNight(checkIn, day);
+  }
 
   const rangeError =
-    checkIn && checkOut && hasInvalidInRange(range.from, range.to, blockedDates, bookedDates)
+    nights > MAX_NIGHTS
+      ? `Bitte höchstens ${MAX_NIGHTS} Nächte anfragen.`
+      : nights > 0 && hasUnavailableNight(checkIn, checkOut)
       ? "Der gewählte Zeitraum enthält gesperrte oder gebuchte Tage."
       : "";
 
   const kinderbettError =
     extras.kinderbett && kinderbettStatus && !kinderbettStatus.available
-      ? `Kinderbett bereits vergeben${kinderbettStatus.nextAvailableDate ? `, wieder verfügbar ab ${kinderbettStatus.nextAvailableDate}` : ""}.`
+      ? `Kinderbett bereits vergeben${kinderbettStatus.nextAvailableDate ? `, wieder verfügbar ab ${formatGermanDate(kinderbettStatus.nextAvailableDate)}` : ""}.`
       : "";
 
   const priceCalc = nights > 0 ? calculatePrice(nights, effectiveExtras, pricing, discounts) : null;
@@ -219,18 +198,18 @@ export default function BookingForm({
         : "",
       ``,
       `Nachricht: ${message || "–"}`,
-    ].filter((l) => l !== undefined).join("\n");
+    ].join("\n");
 
     window.location.assign(`mailto:trebelcafe@gmx.de?subject=Buchungsanfrage: ${encodeURIComponent(apartmentName)}&body=${encodeURIComponent(body)}`);
   }
 
   if (submitted) {
     return (
-      <div className="text-center py-10 space-y-4">
+      <div ref={centerInView} role="status" className="text-center py-10 space-y-4">
         <div className="w-12 h-12 rounded-full bg-sage/20 flex items-center justify-center mx-auto">
           <span className="text-2xl">✓</span>
         </div>
-        <h3 className="font-playfair text-xl text-espresso">Anfrage gespeichert</h3>
+        <h2 className="font-playfair text-xl text-espresso">Anfrage gespeichert</h2>
         <p className="font-dm text-sm text-espresso/70 max-w-xs mx-auto">
           Ihre Anfrage wurde gespeichert und Ihr E-Mail-Programm geöffnet. Wir melden uns schnellstmöglich.
         </p>
@@ -243,7 +222,7 @@ export default function BookingForm({
 
   return (
     <div className="space-y-4">
-      <h3 className="font-playfair text-xl text-espresso">Buchungsanfrage</h3>
+      <h2 className="font-playfair text-xl text-espresso">Buchungsanfrage</h2>
 
       {/* Range calendar */}
       <div className="booking-cal border border-sand rounded-xl bg-paper card-warm">
@@ -316,17 +295,16 @@ export default function BookingForm({
           .booking-cal .rdp-range_end { border-radius: 0 6px 6px 0; }
         `}</style>
         <DayPicker
+          key={today}
+          today={atMidnight(today)}
           mode="range"
+          locale={de}
           selected={range.from ? { from: range.from, to: range.to } : undefined}
           onSelect={(r) => setRange({ from: r?.from, to: r?.to })}
-          modifiers={{ booked: bookedDateObjs, blocked: blockedDateObjs }}
+          modifiers={{ booked: calendar.booked, blocked: calendar.blocked }}
           modifiersClassNames={{ booked: "day-booked", blocked: "day-blocked" }}
-          disabled={(date) => {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            return isDateDisabled(date, today, range.from, range.to, blockedDates, bookedDates);
-          }}
-          startMonth={new Date()}
+          disabled={isDateDisabled}
+          startMonth={atMidnight(today)}
           numberOfMonths={1}
         />
         <div className="flex flex-wrap gap-4 px-4 pb-3 pt-1 border-t border-sand/50">
@@ -360,11 +338,13 @@ export default function BookingForm({
             {range.to ? range.to.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "?"}
           </span>
           {nights > 0 && (
-            <span className="font-dm text-xs text-espresso/70">{nights} Nacht{nights !== 1 ? "e" : ""}</span>
+            <span className="font-dm text-xs text-espresso/70">{nights} {nights === 1 ? "Nacht" : "Nächte"}</span>
           )}
           <button
+            type="button"
+            aria-label="Zeitraum löschen"
             onClick={() => setRange({ from: undefined, to: undefined })}
-            className="font-dm text-xs text-espresso/70 hover:text-espresso/70 transition-colors ml-1"
+            className="font-dm text-xs text-espresso/70 hover:text-espresso transition-colors ml-1"
           >
             ✕
           </button>
@@ -372,33 +352,34 @@ export default function BookingForm({
       )}
 
       {rangeError && (
-        <p className="font-dm text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">{rangeError}</p>
+        <p role="alert" className="font-dm text-xs text-red-700 bg-red-50 rounded-lg px-3 py-2">{rangeError}</p>
       )}
 
       <div>
-        <label className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">Name *</label>
-        <input type="text" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
+        <label htmlFor="buchung-name" className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">Name *</label>
+        <input id="buchung-name" autoComplete="name" type="text" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">E-Mail *</label>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+          <label htmlFor="buchung-email" className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">E-Mail *</label>
+          <input id="buchung-email" autoComplete="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
         </div>
         <div>
-          <label className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">Telefon *</label>
-          <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} />
+          <label htmlFor="buchung-telefon" className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">Telefon *</label>
+          <input id="buchung-telefon" autoComplete="tel" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} />
         </div>
       </div>
 
       <div>
-        <label className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">
+        <label htmlFor="buchung-personen" className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">
           Personen
           <span className="ml-1 normal-case font-dm text-espresso/70">
             (max. {personsMax})
           </span>
         </label>
         <input
+          id="buchung-personen"
           type="number"
           min={1}
           max={personsMax}
@@ -426,7 +407,7 @@ export default function BookingForm({
           <p className="font-dm text-xs text-espresso/70 ml-7">Verfügbarkeit wird geprüft…</p>
         )}
         {kinderbettError && !kinderbettLoading && (
-          <p className="font-dm text-xs text-amber-600 bg-amber-50 rounded-lg px-3 py-2 ml-7">
+          <p role="alert" className="font-dm text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2 ml-7">
             {kinderbettError}
           </p>
         )}
@@ -455,8 +436,9 @@ export default function BookingForm({
       </div>
 
       <div>
-        <label className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">Nachricht</label>
+        <label htmlFor="buchung-nachricht" className="block font-dm text-xs text-espresso/70 mb-1.5 uppercase tracking-wider">Nachricht</label>
         <textarea
+          id="buchung-nachricht"
           rows={3}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
@@ -468,7 +450,7 @@ export default function BookingForm({
         <div className="bg-espresso/5 rounded-xl p-4 space-y-2 border border-sand">
           <p className="font-dm text-xs text-espresso/70 uppercase tracking-wider mb-2">Preisübersicht</p>
           <div className="flex justify-between">
-            <span className="font-dm text-sm text-espresso">{nights} Nacht{nights !== 1 ? "e" : ""} × {pricing.perNight} €</span>
+            <span className="font-dm text-sm text-espresso">{nights} {nights === 1 ? "Nacht" : "Nächte"} × {pricing.perNight} €</span>
             <span className="font-dm text-sm text-espresso">{priceCalc.nightsTotal.toFixed(2)} €</span>
           </div>
           {priceCalc.discountPercent > 0 ? (
@@ -509,9 +491,10 @@ export default function BookingForm({
       )}
 
       {submitError && (
-        <p className="font-dm text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">{submitError}</p>
+        <p role="alert" className="font-dm text-xs text-red-700 bg-red-50 rounded-lg px-3 py-2">{submitError}</p>
       )}
       <button
+        type="button"
         onClick={handleSubmit}
         disabled={!canSubmit}
         className={`w-full text-center px-6 py-3 rounded-full font-dm text-sm font-medium transition-all duration-300 ${

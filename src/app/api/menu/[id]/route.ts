@@ -1,54 +1,45 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { readMenu, writeMenu, MENU_KATEGORIEN } from "@/lib/menu-store";
+import { errorResponse, serverError, unauthorized } from "@/lib/api";
 import { isAuthenticated } from "@/lib/auth";
+import { parseMenuItem, readStoredMenu, writeMenu, type MenuItem } from "@/lib/menu-store";
+import { withStoreLock } from "@/lib/store";
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  if (!isAuthenticated(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+type Context = { params: Promise<{ id: string }> };
+
+async function changeItem(id: string, changes: Partial<MenuItem>): Promise<MenuItem | null> {
+  const updated = await withStoreLock("menu", async () => {
+    const items = await readStoredMenu();
+    const index = items.findIndex((item) => item.id === id && !item.deleted);
+    if (index === -1) return null;
+    const item = { ...items[index], ...changes };
+    await writeMenu(items.with(index, item));
+    return item;
+  });
+  if (updated) revalidatePath("/", "layout");
+  return updated;
+}
+
+export async function PUT(request: NextRequest, { params }: Context) {
+  if (!isAuthenticated(request)) return unauthorized();
   try {
     const { id } = await params;
-    const body = await request.json();
-    const { name, description, price, vegan, vegetarisch, glutenfrei, kategorie } = body;
-    if (!name || !description || !price || !kategorie) {
-      return NextResponse.json({ error: "Fehlende Pflichtfelder" }, { status: 400 });
-    }
-    if (!(MENU_KATEGORIEN as readonly string[]).includes(String(kategorie))) {
-      return NextResponse.json({ error: "Ungültige Kategorie" }, { status: 400 });
-    }
-    const items = await readMenu();
-    const index = items.findIndex((item) => item.id === id);
-    if (index === -1) {
-      return NextResponse.json({ error: "Nicht gefunden" }, { status: 404 });
-    }
-    items[index] = { ...items[index], name, description, price, vegan: Boolean(vegan), vegetarisch: Boolean(vegetarisch), glutenfrei: Boolean(glutenfrei), kategorie };
-    await writeMenu(items);
-    return NextResponse.json(items[index]);
+    const parsed = parseMenuItem(await request.json());
+    if (typeof parsed === "string") return errorResponse(400, parsed);
+    const updated = await changeItem(id, parsed);
+    return updated ? NextResponse.json(updated) : errorResponse(404, "Nicht gefunden");
   } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 500 });
+    return serverError(e);
   }
 }
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  if (!isAuthenticated(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export async function DELETE(request: NextRequest, { params }: Context) {
+  if (!isAuthenticated(request)) return unauthorized();
   try {
     const { id } = await params;
-    const items = await readMenu();
-    const filtered = items.filter((item) => item.id !== id);
-    if (filtered.length === items.length) {
-      return NextResponse.json({ error: "Nicht gefunden" }, { status: 404 });
-    }
-    await writeMenu(filtered);
-    return NextResponse.json({ ok: true });
+    const deleted = await changeItem(id, { deleted: true });
+    return deleted ? NextResponse.json({ ok: true }) : errorResponse(404, "Nicht gefunden");
   } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 500 });
+    return serverError(e);
   }
 }

@@ -11,7 +11,7 @@ export default function ImpressumPage() {
       <div className="max-w-2xl mx-auto py-16">
         <h1 className="font-playfair text-4xl text-espresso mb-8">Impressum</h1>
         <div className="font-dm text-espresso/70 space-y-4 text-sm leading-relaxed">
-          <p><strong className="text-espresso">Angaben gemäß § 5 TMG</strong></p>
+          <p><strong className="text-espresso">Angaben gemäß § 5 DDG</strong></p>
           <p>Familie Wendel-Bigalke<br />Trebel Café Tribsees<br />Tribsees, Mecklenburg-Vorpommern</p>
           <p><strong className="text-espresso">Kontakt</strong><br />
             Telefon: 038320 649921<br />

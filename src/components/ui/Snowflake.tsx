@@ -1,3 +1,5 @@
+import { randomBetween as rnd } from "@/lib/random";
+
 export function Snowflake({ size = 24, rotate = 0 }: { size?: number; rotate?: number }) {
   return (
     <svg
@@ -14,10 +16,6 @@ export function Snowflake({ size = 24, rotate = 0 }: { size?: number; rotate?: n
       <path d="M9.5 3.8 12 6.3l2.5-2.5M9.5 20.2 12 17.7l2.5 2.5M4 9.7l3.4.9-.9 3.4M20 14.3l-3.4-.9.9-3.4M4 14.3l3.4-.9-.9-3.4M20 9.7l-3.4.9.9 3.4" />
     </svg>
   );
-}
-
-function rnd(min: number, max: number): number {
-  return min + Math.random() * (max - min);
 }
 
 export type FlakeScatter = { left: string; top: string; size: number; rotate: number; opacity: number };

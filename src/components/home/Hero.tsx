@@ -13,7 +13,8 @@ export default function Hero() {
           src="/images/Cafe/cafe-03.jpg"
           alt="Das Trebel Café in Tribsees mit Terrasse und Gartenmöbeln vor dem Haus"
           fill
-          priority
+          preload
+          fetchPriority="high"
           className="object-cover object-center animate-ken-burns photo-warm"
           sizes="100vw"
         />

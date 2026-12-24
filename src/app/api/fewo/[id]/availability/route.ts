@@ -1,45 +1,36 @@
-import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { readFewo, writeFewo } from "@/lib/fewo-store";
+import { NextRequest, NextResponse } from "next/server";
+import { errorResponse, serverError, unauthorized } from "@/lib/api";
 import { isAuthenticated } from "@/lib/auth";
+import { isDateKey } from "@/lib/dates";
+import { readFewo, writeFewo } from "@/lib/fewo-store";
+import { withStoreLock } from "@/lib/store";
 
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!isAuthenticated(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!isAuthenticated(request)) return unauthorized();
   try {
     const { id } = await params;
-    const body = await request.json();
-    const { blockedDates, global: isGlobal } = body as {
-      blockedDates: unknown;
-      global?: boolean;
-    };
-    if (!Array.isArray(blockedDates)) {
-      return NextResponse.json({ error: "blockedDates muss ein Array sein" }, { status: 400 });
-    }
-    const dates = (blockedDates as unknown[])
-      .filter((d): d is string => typeof d === "string")
-      .map((d) => d.slice(0, 10));
-
-    const data = await readFewo();
-
-    if (isGlobal) {
-      data.globalBlockedDates = dates;
-    } else {
-      const index = data.apartments.findIndex((a) => a.id === id);
-      if (index === -1) {
-        return NextResponse.json({ error: "Nicht gefunden" }, { status: 404 });
-      }
-      data.apartments[index].blockedDates = dates;
+    const { blockedDates, global: isGlobal } = await request.json();
+    if (!Array.isArray(blockedDates) || !blockedDates.every(isDateKey)) {
+      return errorResponse(400, "blockedDates muss eine Liste von Tagen (JJJJ-MM-TT) sein");
     }
 
-    await writeFewo(data);
-    revalidatePath("/ferienwohnungen", "layout");
-    return NextResponse.json({ ok: true, blockedDates: dates });
+    const found = await withStoreLock("fewo", async () => {
+      const data = await readFewo();
+      const apartment = data.apartments.find((a) => a.id === id);
+      if (isGlobal) data.globalBlockedDates = blockedDates;
+      else if (apartment) apartment.blockedDates = blockedDates;
+      else return false;
+      await writeFewo(data);
+      return true;
+    });
+    if (!found) return errorResponse(404, "Nicht gefunden");
+    revalidatePath("/", "layout");
+    return NextResponse.json({ ok: true, blockedDates });
   } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 500 });
+    return serverError(e);
   }
 }

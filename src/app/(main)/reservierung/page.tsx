@@ -16,19 +16,19 @@ export default function ReservierungPage() {
   return (
     <div className="pt-24 px-6 bg-cream min-h-screen">
       <div className="max-w-4xl mx-auto py-16">
-        <AnimatedSection className="text-center mb-16">
+        <div className="animate-fade-in-up text-center mb-16">
           <SectionLabel>Wir freuen uns auf euch</SectionLabel>
           <h1 className="font-playfair text-5xl text-espresso mb-4">Reservierung</h1>
-        </AnimatedSection>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-          <AnimatedSection>
+          <AnimatedSection immediate>
             <ReservierungForm />
           </AnimatedSection>
 
           <AnimatedSection delay={0.2} className="space-y-10">
             <div className="bg-sand/30 rounded-2xl p-8">
-              <h3 className="font-playfair text-xl text-espresso mb-5">Lieber direkt?</h3>
+              <h2 className="font-playfair text-xl text-espresso mb-5">Lieber direkt?</h2>
               <a
                 href={`tel:${contact.phone}`}
                 className="flex items-center gap-3 font-dm text-espresso hover:text-terracotta transition-colors mb-3"
@@ -48,7 +48,7 @@ export default function ReservierungPage() {
             <div>
               <div className="flex items-center gap-2 mb-5">
                 <HugeiconsIcon icon={Calendar01Icon} size={18} color="var(--color-terracotta)" strokeWidth={1.5} />
-                <h3 className="font-playfair text-xl text-espresso">{buffetDates.length > 1 ? "Frühstücksbuffets" : "Frühstücksbuffet"} 2026</h3>
+                <h2 className="font-playfair text-xl text-espresso">{buffetDates.length > 1 ? "Frühstücksbuffets" : "Frühstücksbuffet"} 2026</h2>
               </div>
               <div className="space-y-4">
                 {buffetDates.map((event) => (

@@ -25,7 +25,8 @@ export default function UeberUnsPage() {
           alt="Das Trebel Café mit Terrasse in Tribsees"
           fill
           className="object-cover object-[68%_60%] md:object-[50%_58%] photo-warm"
-          priority
+          preload
+          fetchPriority="high"
           sizes="100vw"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-espresso/85 via-espresso/25 to-espresso/40" />
@@ -62,7 +63,7 @@ export default function UeberUnsPage() {
                 alt="Familie Wendel-Bigalke im Trebel Café"
                 fill
                 className="object-cover"
-                sizes="(max-width: 768px) 100vw, 50vw"
+                sizes="(max-width: 768px) 100vw, 544px"
               />
             </div>
           </AnimatedSection>

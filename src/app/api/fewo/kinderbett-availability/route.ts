@@ -1,37 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readBookings, getKinderbettBookedPeriods } from "@/lib/bookings-store";
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+import { errorResponse, serverError } from "@/lib/api";
+import { overlaps, readBookings } from "@/lib/bookings-store";
+import { isDateKey } from "@/lib/dates";
 
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const checkIn = searchParams.get("checkIn");
-  const checkOut = searchParams.get("checkOut");
+  const checkIn = request.nextUrl.searchParams.get("checkIn");
+  const checkOut = request.nextUrl.searchParams.get("checkOut");
+  if (!isDateKey(checkIn) || !isDateKey(checkOut)) {
+    return errorResponse(400, "checkIn und checkOut erforderlich (JJJJ-MM-TT)");
+  }
 
-  if (!checkIn || !checkOut || !DATE_RE.test(checkIn) || !DATE_RE.test(checkOut)) {
+  try {
+    const { bookings } = await readBookings();
+    const conflictEnds = bookings
+      .filter((b) => b.extras.kinderbett && overlaps(b, checkIn, checkOut))
+      .map((b) => b.checkOut)
+      .sort();
     return NextResponse.json(
-      { error: "checkIn und checkOut erforderlich (JJJJ-MM-TT)" },
-      { status: 400 }
+      conflictEnds.length > 0
+        ? { available: false, nextAvailableDate: conflictEnds.at(-1) }
+        : { available: true }
     );
+  } catch (e) {
+    return serverError(e);
   }
-
-  const { bookings } = await readBookings();
-  const periods = getKinderbettBookedPeriods(bookings);
-
-  let latestConflictEnd: string | null = null;
-  for (const period of periods) {
-    if (period.checkIn < checkOut && period.checkOut > checkIn) {
-      if (!latestConflictEnd || period.checkOut > latestConflictEnd) {
-        latestConflictEnd = period.checkOut;
-      }
-    }
-  }
-
-  if (latestConflictEnd) {
-    return NextResponse.json({
-      available: false,
-      nextAvailableDate: latestConflictEnd,
-    });
-  }
-  return NextResponse.json({ available: true });
 }
