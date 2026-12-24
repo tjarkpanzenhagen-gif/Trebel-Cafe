@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { readFewo } from "@/lib/fewo-store";
+import { readMenu } from "@/lib/menu-store";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
 import AdminDashboardClient from "@/components/admin/AdminDashboardClient";
 
@@ -12,11 +13,12 @@ export default async function AdminDashboardPage() {
     redirect("/admin");
   }
 
-  const fewoData = await readFewo();
+  const [items, fewoData] = await Promise.all([readMenu(), readFewo()]);
   return (
     <AdminDashboardClient
+      initialItems={items}
       initialFewoApartments={fewoData.apartments}
-      initialGlobalBlockedDates={fewoData.globalBlockedDates ?? []}
+      initialGlobalBlockedDates={fewoData.globalBlockedDates}
     />
   );
 }

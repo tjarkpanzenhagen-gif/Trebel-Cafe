@@ -15,7 +15,7 @@ export default function AboutTeaser() {
               alt="Team des Trebel Cafés"
               fill
               className="object-cover object-top hover:scale-105 transition-transform duration-700 photo-warm"
-              sizes="(max-width: 768px) 100vw, 50vw"
+              sizes="(max-width: 480px) 480px, (max-width: 768px) 100vw, 690px"
             />
           </div>
         </AnimatedSection>

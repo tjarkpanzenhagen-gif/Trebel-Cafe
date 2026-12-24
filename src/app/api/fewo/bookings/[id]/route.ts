@@ -1,39 +1,52 @@
-import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { readBookings, writeBookings } from "@/lib/bookings-store";
-import type { BookingStatus } from "@/lib/bookings-store";
-import { sendBookingConfirmation, sendBookingCancellation } from "@/lib/email";
+import { NextRequest, NextResponse } from "next/server";
+import { errorResponse, serverError, unauthorized } from "@/lib/api";
 import { isAuthenticated } from "@/lib/auth";
+import { readBookings, writeBookings, type BookingStatus } from "@/lib/bookings-store";
+import { sendBookingCancellation, sendBookingConfirmation } from "@/lib/email";
+import { withStoreLock } from "@/lib/store";
+
+// A cancelled booking stays cancelled: its nights may already belong to someone else.
+const NEXT_STATUS: Record<BookingStatus, BookingStatus[]> = {
+  pending: ["confirmed", "cancelled"],
+  confirmed: ["cancelled"],
+  cancelled: [],
+};
 
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!isAuthenticated(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!isAuthenticated(request)) return unauthorized();
   try {
     const { id } = await params;
     const { status } = await request.json();
-    const allowed: BookingStatus[] = ["confirmed", "cancelled"];
-    if (!allowed.includes(status)) {
-      return NextResponse.json({ error: "Ungültiger Status" }, { status: 400 });
+    if (status !== "confirmed" && status !== "cancelled") {
+      return errorResponse(400, "Ungültiger Status");
     }
-    const data = await readBookings();
-    const index = data.bookings.findIndex((b) => b.id === id);
-    if (index === -1) {
-      return NextResponse.json({ error: "Nicht gefunden" }, { status: 404 });
-    }
-    data.bookings[index].status = status;
-    await writeBookings(data);
-    revalidatePath("/ferienwohnungen", "layout");
 
-    const updated = data.bookings[index];
-    if (status === "confirmed") await sendBookingConfirmation(updated);
-    if (status === "cancelled") await sendBookingCancellation(updated);
+    const result = await withStoreLock("bookings", async () => {
+      const data = await readBookings();
+      const booking = data.bookings.find((b) => b.id === id);
+      if (!booking) return errorResponse(404, "Nicht gefunden");
+      const previous = booking.status;
+      if (!NEXT_STATUS[previous].includes(status)) {
+        return errorResponse(409, "Die Anfrage wurde inzwischen schon bearbeitet. Bitte Liste aktualisieren.");
+      }
+      booking.status = status;
+      await writeBookings(data);
+      return { booking, previous };
+    });
+    if (result instanceof NextResponse) return result;
 
-    return NextResponse.json(updated);
+    revalidatePath("/", "layout");
+    const { booking, previous } = result;
+    const mailSent =
+      status === "confirmed"
+        ? await sendBookingConfirmation(booking)
+        : await sendBookingCancellation(booking, previous === "confirmed");
+    return NextResponse.json({ ...booking, mailSent });
   } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 500 });
+    return serverError(e);
   }
 }

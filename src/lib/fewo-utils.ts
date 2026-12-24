@@ -28,6 +28,8 @@ export type FewoData = {
   globalBlockedDates: string[];
 };
 
+export const MAX_NIGHTS = 365;
+
 export function isAufbettungRequired(persons: number, pricing: ApartmentPricing): boolean {
   return pricing.aufbettungFee > 0 && persons >= 3;
 }

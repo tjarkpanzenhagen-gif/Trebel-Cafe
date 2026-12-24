@@ -1,3 +1,5 @@
+export const SITE_URL = "https://dastrebelcafetribsees.de";
+
 export const contact = {
   phone: "038320 649921",
   email: "trebelcafe@gmx.de",

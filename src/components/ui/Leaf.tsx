@@ -1,4 +1,6 @@
-export const LEAF_COLORS = ["#D9B888", "#A94B22", "#6E2A34"];
+import { randomBetween as rnd } from "@/lib/random";
+
+const LEAF_COLORS = ["#D9B888", "#A94B22", "#6E2A34"];
 
 const SHAPES = [
   "M16 2C9 8 4 14 4 20a12 12 0 0 0 24 0c0-6-5-12-12-18Z",
@@ -13,10 +15,6 @@ export function Leaf({ color, rotate = 0, shape = 0 }: { color: string; rotate?:
       <path d="M16 4V29" stroke="#2A1710" strokeOpacity="0.25" strokeWidth="1" />
     </svg>
   );
-}
-
-function rnd(min: number, max: number): number {
-  return min + Math.random() * (max - min);
 }
 
 export type DriftLeaf = {

@@ -13,7 +13,7 @@ export default function NotFound() {
         <h2 className="font-playfair text-2xl text-espresso mb-4">
           Diese Seite gibt es nicht
         </h2>
-        <p className="font-dm text-sm text-espresso/60 leading-relaxed mb-8">
+        <p className="font-dm text-sm text-espresso/70 leading-relaxed mb-8">
           Vielleicht wurde die Seite verschoben oder der Link ist veraltet.
           Kehren Sie zur Startseite zurück.
         </p>

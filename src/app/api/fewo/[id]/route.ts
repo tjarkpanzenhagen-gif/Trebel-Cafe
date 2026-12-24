@@ -1,48 +1,44 @@
-import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { readFewo, writeFewo } from "@/lib/fewo-store";
+import { NextRequest, NextResponse } from "next/server";
+import { errorResponse, serverError, unauthorized } from "@/lib/api";
 import { isAuthenticated } from "@/lib/auth";
+import { readFewo, writeFewo } from "@/lib/fewo-store";
+import { withStoreLock } from "@/lib/store";
 
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!isAuthenticated(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!isAuthenticated(request)) return unauthorized();
   try {
     const { id } = await params;
-    const body = await request.json();
-    const { name, description, details, maxPersons, pricing, discounts } = body;
-    if (!name || pricing?.perNight == null || !discounts) {
-      return NextResponse.json({ error: "Fehlende Pflichtfelder" }, { status: 400 });
+    const { pricing, discounts } = await request.json();
+    if (!(Number(pricing?.perNight) > 0) || !discounts) {
+      return errorResponse(400, "Bitte einen Preis pro Nacht angeben");
     }
-    const data = await readFewo();
-    const index = data.apartments.findIndex((a) => a.id === id);
-    if (index === -1) {
-      return NextResponse.json({ error: "Nicht gefunden" }, { status: 404 });
-    }
-    data.apartments[index] = {
-      ...data.apartments[index],
-      name,
-      description,
-      details,
-      maxPersons: Number(maxPersons) || data.apartments[index].maxPersons,
-      pricing: {
-        perNight: Number(pricing.perNight) || 0,
-        kinderbettFee: Number(pricing.kinderbettFee ?? 15) || 0,
-        aufbettungFee: Number(pricing.aufbettungFee ?? 0) || 0,
+    const apartment = await withStoreLock("fewo", async () => {
+      const data = await readFewo();
+      const current = data.apartments.find((a) => a.id === id);
+      if (!current) return null;
+      const { aufbettungFee } = current.pricing;
+      current.pricing = {
+        perNight: Number(pricing.perNight),
+        kinderbettFee: Number(pricing.kinderbettFee) || 0,
+        // Whether there is an Aufbettung at all is set in data/fewo.json, only its price is editable.
+        aufbettungFee: aufbettungFee && (Number(pricing.aufbettungFee) || aufbettungFee),
         cleaningFee: Number(pricing.cleaningFee) || 0,
-      },
-      discounts: {
+      };
+      current.discounts = {
         threeNights: Number(discounts.threeNights) || 0,
         sevenNights: Number(discounts.sevenNights) || 0,
-      },
-    };
-    await writeFewo(data);
-    revalidatePath("/ferienwohnungen", "layout");
-    return NextResponse.json(data.apartments[index]);
+      };
+      await writeFewo(data);
+      return current;
+    });
+    if (!apartment) return errorResponse(404, "Nicht gefunden");
+    revalidatePath("/", "layout");
+    return NextResponse.json(apartment);
   } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 500 });
+    return serverError(e);
   }
 }

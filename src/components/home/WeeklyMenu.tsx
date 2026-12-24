@@ -1,29 +1,12 @@
-import { unstable_noStore as noStore } from "next/cache";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import SectionLabel from "@/components/ui/SectionLabel";
 import Button from "@/components/ui/Button";
-import { readMenu, type MenuItem } from "@/lib/menu-store";
-import { todayInBerlin } from "@/lib/dates";
+import { readMenu } from "@/lib/menu-store";
+import { formatDateRange, isActiveWeek, todayInBerlin } from "@/lib/dates";
 import { isEintopfSeason, isEintopfUpcoming } from "@/lib/eintopf";
 import { EintopfSeason } from "@/components/ui/EintopfSeason";
 
-function formatDateRange(weekStart?: string, weekEnd?: string): string {
-  if (!weekStart) return "";
-  const start = new Date(weekStart);
-  const end = weekEnd ? new Date(weekEnd) : null;
-  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "numeric" };
-  const s = start.toLocaleDateString("de-DE", opts);
-  if (!end) return s;
-  return `${s} – ${end.toLocaleDateString("de-DE", opts)}`;
-}
-
-function isActiveWeek(item: MenuItem, todayKey: string): boolean {
-  if (!item.weekStart || !item.weekEnd) return false;
-  return item.weekStart <= todayKey && todayKey <= item.weekEnd;
-}
-
 export default async function WeeklyMenu() {
-  noStore();
   const items = await readMenu();
   const todayKey = todayInBerlin();
   const inSeason = isEintopfSeason(todayKey);
@@ -42,11 +25,13 @@ export default async function WeeklyMenu() {
     monthItems = wochenkarte.filter((i) => i.weekStart! >= todayKey).slice(0, 4);
   }
 
-  // If still nothing with dates, fall back to plain wochenkarte items
+  // If still nothing with dates, fall back to undated wochenkarte items (never to past weeks)
   const displayItems =
     monthItems.length > 0
       ? monthItems
-      : items.filter((i) => i.kategorie === "wochenkarte").slice(0, 3);
+      : items.filter((i) => i.kategorie === "wochenkarte" && !i.weekStart).slice(0, 3);
+
+  if (!inSeason && displayItems.length === 0) return null;
 
   const referenceMonth =
     monthItems.length > 0

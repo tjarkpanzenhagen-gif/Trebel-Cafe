@@ -7,36 +7,17 @@ import BookingForm from "@/components/fewo/BookingForm";
 import WeeklyMenuTeaser from "@/components/fewo/WeeklyMenuTeaser";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import ImageGallery from "@/components/fewo/ImageGallery";
+import { todayInBerlin } from "@/lib/dates";
 import type { Metadata } from "next";
-
-export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug: string }> };
 
-const PLACEHOLDER_IMAGES: Record<string, string[]> = {
-  "wohnung-1": [
-    "/images/wohnungen/klein-wohnen.jpg",
-    "/images/wohnungen/klein-kamin.jpg",
-    "/images/wohnungen/klein-bett.jpg",
-    "/images/wohnungen/klein-bettsicht.jpg",
-    "/images/wohnungen/klein-kueche.jpg",
-    "/images/wohnungen/klein-eingang.jpg",
-    "/images/wohnungen/klein-bad.jpg",
-  ],
-  "wohnung-2": [
-    "/images/wohnungen/gross-wohnen1.jpg",
-    "/images/wohnungen/gross-wohnen2.jpg",
-    "/images/wohnungen/gross-bett.jpg",
-    "/images/wohnungen/gross-bett2.jpg",
-    "/images/wohnungen/gross-bett3.jpg",
-    "/images/wohnungen/gross-kueche1.jpg",
-    "/images/wohnungen/gross-kueche2.jpg",
-    "/images/wohnungen/gross-wohnen3.jpg",
-    "/images/wohnungen/gross-wohnen4.jpg",
-    "/images/wohnungen/gross-bad.jpg",
-    "/images/wohnungen/gross-dusche.jpg",
-  ],
-};
+export const dynamicParams = false;
+
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  const { apartments } = await readFewo();
+  return apartments.map(({ slug }) => ({ slug }));
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -56,21 +37,17 @@ export default async function ApartmentDetailPage({ params }: Props) {
   if (!apt) notFound();
 
   const bookedDates = getBookedDatesForApartment(bookingsData.bookings, apt.id);
-  const blockedDates = [...(data.globalBlockedDates ?? []), ...(apt.blockedDates ?? [])];
-  const images =
-    apt.images.length > 0
-      ? apt.images
-      : (PLACEHOLDER_IMAGES[apt.id] ?? PLACEHOLDER_IMAGES["wohnung-1"]);
+  const blockedDates = [...data.globalBlockedDates, ...apt.blockedDates];
 
   return (
-    <main>
+    <>
       {/* Header */}
       <section className="bg-espresso text-cream py-20 px-6 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-terracotta/8 via-transparent to-transparent pointer-events-none" />
         <div className="max-w-4xl mx-auto relative">
           <Link
             href="/ferienwohnungen"
-            className="font-dm text-xs text-cream/45 hover:text-cream transition-colors mb-6 inline-block"
+            className="font-dm text-xs text-cream/60 hover:text-cream transition-colors mb-6 inline-block"
           >
             ← Zurück zur Übersicht
           </Link>
@@ -105,7 +82,7 @@ export default async function ApartmentDetailPage({ params }: Props) {
       {/* Gallery */}
       <section className="bg-cream px-6 py-10">
         <div className="max-w-4xl mx-auto">
-          <ImageGallery images={images} alt={apt.name} />
+          <ImageGallery images={apt.images} alt={apt.name} />
         </div>
       </section>
 
@@ -136,6 +113,7 @@ export default async function ApartmentDetailPage({ params }: Props) {
               discounts={apt.discounts}
               blockedDates={blockedDates}
               bookedDates={bookedDates}
+              renderedOn={todayInBerlin()}
             />
           </AnimatedSection>
         </div>
@@ -143,6 +121,6 @@ export default async function ApartmentDetailPage({ params }: Props) {
 
       {/* Weekly menu */}
       <WeeklyMenuTeaser />
-    </main>
+    </>
   );
 }

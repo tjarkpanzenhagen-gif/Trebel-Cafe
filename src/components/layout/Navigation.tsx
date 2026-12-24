@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 
 const navLinks = [
   { href: "/speisekarte", label: "Speisekarte" },
@@ -12,53 +11,69 @@ const navLinks = [
   { href: "/galerie", label: "Galerie" },
 ];
 
-export default function Navigation() {
-  const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const pathname = usePathname();
-  const isHome = pathname === "/";
+const overlayItem =
+  "transition-[opacity,translate] duration-400 ease-out starting:opacity-0 motion-safe:starting:translate-y-5";
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+function subscribeToScroll(onChange: () => void) {
+  window.addEventListener("scroll", onChange, { passive: true });
+  return () => window.removeEventListener("scroll", onChange);
+}
+
+export default function Navigation() {
+  const scrolled = useSyncExternalStore(
+    subscribeToScroll,
+    () => window.scrollY > 40,
+    () => false
+  );
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const pathname = usePathname();
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMenuOpen(false);
   }, [pathname]);
 
-  const isTransparent = isHome && !scrolled;
-  const isPill = !isTransparent; // pill on scroll OR on non-home pages
+  useEffect(() => {
+    if (!menuOpen) return;
+    function closeOnEscape(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
+
+  const isTransparent = pathname === "/" && !scrolled;
   const linkColor = isTransparent && !menuOpen ? "text-white" : "text-espresso";
+
+  // Other links close the menu through the pathname effect, once the new page is ready.
+  function closeOnCurrentPage(href: string) {
+    if (href === pathname) setMenuOpen(false);
+  }
 
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 px-4 pointer-events-none">
-        <motion.div
-          animate={
-            isPill
-              ? { maxWidth: 800, marginTop: 12, borderRadius: 50 }
-              : { maxWidth: 1440, marginTop: 0, borderRadius: 0 }
-          }
-          transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
-          className={`mx-auto h-16 flex items-center justify-between px-6 pointer-events-auto transition-[background-color,box-shadow] duration-500 ${
-            isPill
-              ? "bg-cream/95 backdrop-blur-md shadow-[0_2px_20px_color-mix(in_srgb,var(--color-espresso)_10%,transparent)]"
-              : "bg-transparent"
+        <div
+          className={`mx-auto h-16 flex items-center justify-between px-6 pointer-events-auto transition-[max-width,margin,border-radius,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.25,0.46,0.45,0.94)] ${
+            isTransparent
+              ? "max-w-[1440px] mt-0 rounded-none bg-transparent"
+              : "max-w-[800px] mt-3 rounded-[50px] bg-cream/95 backdrop-blur-md shadow-[0_2px_20px_color-mix(in_srgb,var(--color-espresso)_10%,transparent)]"
           }`}
         >
           {/* Logo */}
           <Link
             href="/"
+            onClick={() => closeOnCurrentPage("/")}
             className={`font-playfair text-xl font-semibold ${linkColor} transition-colors duration-300`}
           >
             Trebel Café
           </Link>
 
           {/* Desktop links */}
-          <nav className="hidden md:flex items-center gap-8">
+          <nav aria-label="Hauptnavigation" className="hidden md:flex items-center gap-8">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
@@ -79,57 +94,49 @@ export default function Navigation() {
 
           {/* Mobile hamburger */}
           <button
-            className={`md:hidden flex flex-col gap-1.5 ${linkColor}`}
+            ref={menuButton}
+            type="button"
+            className={`md:hidden relative after:absolute after:-inset-3 flex flex-col gap-1.5 ${linkColor}`}
             onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Menü öffnen"
+            aria-label={menuOpen ? "Menü schließen" : "Menü öffnen"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
           >
             <span className={`block w-6 h-px bg-current transition-all duration-300 ${menuOpen ? "rotate-45 translate-y-2" : ""}`} />
             <span className={`block w-6 h-px bg-current transition-all duration-300 ${menuOpen ? "opacity-0" : ""}`} />
             <span className={`block w-6 h-px bg-current transition-all duration-300 ${menuOpen ? "-rotate-45 -translate-y-2" : ""}`} />
           </button>
-        </motion.div>
+        </div>
       </header>
 
       {/* Mobile fullscreen overlay */}
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="fixed inset-0 z-40 bg-cream flex flex-col items-center justify-center gap-8"
+      <nav
+        id="mobile-menu"
+        aria-label="Hauptnavigation"
+        className={`fixed inset-0 z-40 bg-cream flex-col items-center justify-center gap-8 transition-[opacity,display] transition-discrete duration-300 starting:opacity-0 ${
+          menuOpen ? "flex md:hidden" : "hidden opacity-0"
+        }`}
+      >
+        {navLinks.map((link, i) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            onClick={() => closeOnCurrentPage(link.href)}
+            className={`font-playfair text-3xl text-espresso ${overlayItem}`}
+            style={{ transitionDelay: `${i * 0.1}s` }}
           >
-            {navLinks.map((link, i) => (
-              <motion.div
-                key={link.href}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.1 }}
-              >
-                <Link
-                  href={link.href}
-                  className="font-playfair text-3xl text-espresso"
-                >
-                  {link.label}
-                </Link>
-              </motion.div>
-            ))}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: navLinks.length * 0.1 }}
-            >
-              <Link
-                href="/reservierung"
-                className="mt-4 px-8 py-3 rounded-full bg-terracotta text-white font-medium text-lg"
-              >
-                Tisch reservieren
-              </Link>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            {link.label}
+          </Link>
+        ))}
+        <Link
+          href="/reservierung"
+          onClick={() => closeOnCurrentPage("/reservierung")}
+          className={`px-8 py-3 rounded-full bg-terracotta text-white font-medium text-lg ${overlayItem}`}
+          style={{ transitionDelay: `${navLinks.length * 0.1}s` }}
+        >
+          Tisch reservieren
+        </Link>
+      </nav>
     </>
   );
 }

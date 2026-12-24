@@ -1,45 +1,21 @@
-import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { readMenu, writeMenu, MENU_KATEGORIEN } from "@/lib/menu-store";
+import { revalidatePath } from "next/cache";
+import { NextRequest, NextResponse } from "next/server";
+import { errorResponse, serverError, unauthorized } from "@/lib/api";
 import { isAuthenticated } from "@/lib/auth";
-
-export async function GET() {
-  try {
-    const items = await readMenu();
-    return NextResponse.json(items);
-  } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 500 });
-  }
-}
+import { parseMenuItem, readStoredMenu, writeMenu } from "@/lib/menu-store";
+import { withStoreLock } from "@/lib/store";
 
 export async function POST(request: NextRequest) {
-  if (!isAuthenticated(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!isAuthenticated(request)) return unauthorized();
   try {
-    const body = await request.json();
-    const { name, description, price, vegan, vegetarisch, glutenfrei, kategorie } = body;
-    if (!name || !description || !price || !kategorie) {
-      return NextResponse.json({ error: "Fehlende Pflichtfelder" }, { status: 400 });
-    }
-    if (!(MENU_KATEGORIEN as readonly string[]).includes(String(kategorie))) {
-      return NextResponse.json({ error: "Ungültige Kategorie" }, { status: 400 });
-    }
-    const items = await readMenu();
-    const newItem = {
-      id: randomUUID(),
-      name,
-      description,
-      price,
-      vegan: Boolean(vegan),
-      vegetarisch: Boolean(vegetarisch),
-      glutenfrei: Boolean(glutenfrei),
-      kategorie,
-    };
-    items.push(newItem);
-    await writeMenu(items);
+    const parsed = parseMenuItem(await request.json());
+    if (typeof parsed === "string") return errorResponse(400, parsed);
+    const newItem = { id: randomUUID(), ...parsed };
+    await withStoreLock("menu", async () => writeMenu([...(await readStoredMenu()), newItem]));
+    revalidatePath("/", "layout");
     return NextResponse.json(newItem, { status: 201 });
   } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 500 });
+    return serverError(e);
   }
 }

@@ -1,3 +1,5 @@
+import { readStore, writeStore } from "@/lib/store";
+
 export const MENU_KATEGORIEN = [
   "wochenkarte",
   "kuchenUndGebaeck",
@@ -22,11 +24,10 @@ export type MenuItem = {
   kategorie: (typeof MENU_KATEGORIEN)[number];
   weekStart?: string; // ISO date, e.g. "2026-06-04"
   weekEnd?: string;   // ISO date, e.g. "2026-06-08"
+  deleted?: boolean;
 };
 
-const KV_KEY = "trebelcafe_menu_v4";
-
-export const INITIAL_MENU: MenuItem[] = [
+const INITIAL_MENU: MenuItem[] = [
   // Wochenkarte Juni 2026
   { id: "wk1", name: "Salat mit Ziegenkäse im Speckmantel", description: "mit Brot und Butter", price: "14,50 €", vegan: false, vegetarisch: false, glutenfrei: false, kategorie: "wochenkarte", weekStart: "2026-06-04", weekEnd: "2026-06-09" },
   { id: "wk2", name: "Bauernfrühstück mit Salatgarnitur", description: "", price: "14,50 €", vegan: false, vegetarisch: false, glutenfrei: false, kategorie: "wochenkarte", weekStart: "2026-06-11", weekEnd: "2026-06-16" },
@@ -135,89 +136,55 @@ export const INITIAL_MENU: MenuItem[] = [
   { id: "e6", name: "Ice Latte", description: "Espresso, kalter Milchschaum, Vanilleeis", price: "5,90 €", vegan: false, vegetarisch: true, glutenfrei: true, kategorie: "eisKaltgetraenke" },
 ];
 
-// One-time correction: "wk-sep4" (Zwiebelkuchen mit Federweißer) was briefly its
-// own wochenkarte entry and got persisted to KV before being folded into wk-sep3's
-// description. Drop that stale duplicate wherever it's still stored.
+// Entries that were taken off the list in code but may still be stored.
 const REMOVED_IDS = new Set(["wk-sep4", "wk-nov4"]);
 
-function migrateItems(items: MenuItem[]): MenuItem[] {
+function withInitialItems(stored: MenuItem[]): MenuItem[] {
   const initialById = new Map(INITIAL_MENU.map((i) => [i.id, i]));
-  const existingIds = new Set(items.map((i) => i.id));
+  const storedIds = new Set(stored.map((i) => i.id));
 
-  const patched = items
+  const patched = stored
     .filter((item) => !REMOVED_IDS.has(item.id))
     .map((item) => {
-      if (item.kategorie === "wochenkarte" && !item.weekStart) {
-        const ref = initialById.get(item.id);
-        if (ref?.weekStart) return { ...item, weekStart: ref.weekStart, weekEnd: ref.weekEnd };
-      }
-      // wk-sep3 already existed with the old, since-corrected description/price
-      // in KV — those two fields specifically never auto-sync from code, so
-      // pull the current values in for this one known-stale entry.
-      if (item.id === "wk-sep3") {
-        const ref = initialById.get(item.id);
-        if (ref) return { ...item, description: ref.description, price: ref.price };
-      }
-      return item;
+      const initial = initialById.get(item.id);
+      return initial?.weekStart && !item.weekStart && item.kategorie === "wochenkarte"
+        ? { ...item, weekStart: initial.weekStart, weekEnd: initial.weekEnd }
+        : item;
     });
 
-  const newItems = INITIAL_MENU.filter((i) => !existingIds.has(i.id) && !REMOVED_IDS.has(i.id));
-  return [...patched, ...newItems];
+  return [...patched, ...INITIAL_MENU.filter((i) => !storedIds.has(i.id))];
 }
 
-const KV_URL = process.env.trebelcafe_KV_REST_API_URL;
-const KV_TOKEN = process.env.trebelcafe_KV_REST_API_TOKEN;
-
-function hasKVCredentials() {
-  return Boolean(KV_URL && KV_TOKEN);
-}
-
-async function getKV() {
-  const { createClient } = await import("@vercel/kv");
-  return createClient({ url: KV_URL!, token: KV_TOKEN! });
+// Includes entries marked as deleted. Writes must start from this list: without the marker
+// a deleted entry of INITIAL_MENU would come back on the next read.
+export async function readStoredMenu(): Promise<MenuItem[]> {
+  const stored = await readStore<MenuItem[]>("menu");
+  return stored ? withInitialItems(stored) : INITIAL_MENU;
 }
 
 export async function readMenu(): Promise<MenuItem[]> {
-  if (hasKVCredentials()) {
-    try {
-      const kv = await getKV();
-      const raw = await kv.get<MenuItem[]>(KV_KEY);
-      if (!raw) {
-        await kv.set(KV_KEY, INITIAL_MENU);
-        return INITIAL_MENU;
-      }
-      const migrated = migrateItems(raw);
-      if (migrated.length !== raw.length) {
-        kv.set(KV_KEY, migrated).catch(() => {});
-      }
-      return migrated;
-    } catch {
-      return INITIAL_MENU;
-    }
-  }
-  if (!process.env.VERCEL) {
-    const { readFileSync } = await import("fs");
-    const { join } = await import("path");
-    try {
-      return migrateItems(JSON.parse(readFileSync(join(process.cwd(), "data", "menu.json"), "utf-8")));
-    } catch {
-      return INITIAL_MENU;
-    }
-  }
-  return INITIAL_MENU;
+  return (await readStoredMenu()).filter((item) => !item.deleted);
 }
 
 export async function writeMenu(items: MenuItem[]): Promise<void> {
-  if (hasKVCredentials()) {
-    const kv = await getKV();
-    await kv.set(KV_KEY, items);
-    return;
-  }
-  if (!process.env.VERCEL) {
-    const { writeFileSync } = await import("fs");
-    const { join } = await import("path");
-    writeFileSync(join(process.cwd(), "data", "menu.json"), JSON.stringify(items, null, 2));
-    return;
-  }
-  throw new Error("KV_REST_API_URL und KV_REST_API_TOKEN fehlen in den Vercel Env-Variablen.");
+  await writeStore("menu", items);
+}
+
+// Returns the cleaned fields of a dish, or the message to show when the input is not usable.
+export function parseMenuItem(body: Record<string, unknown>): Omit<MenuItem, "id"> | string {
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  const name = text(body.name);
+  const price = text(body.price);
+  const kategorie = MENU_KATEGORIEN.find((k) => k === body.kategorie);
+  if (!name || !price) return "Name und Preis sind Pflichtfelder";
+  if (!kategorie) return "Ungültige Kategorie";
+  return {
+    name,
+    description: text(body.description),
+    price,
+    vegan: Boolean(body.vegan),
+    vegetarisch: Boolean(body.vegetarisch),
+    glutenfrei: Boolean(body.glutenfrei),
+    kategorie,
+  };
 }

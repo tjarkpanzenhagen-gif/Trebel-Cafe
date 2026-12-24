@@ -1,8 +1,7 @@
-"use client";
-
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import SectionLabel from "@/components/ui/SectionLabel";
 import { EintopfSeason } from "@/components/ui/EintopfSeason";
+import { formatDateRange, isActiveWeek, todayInBerlin } from "@/lib/dates";
 import { isEintopfSeason, isEintopfUpcoming } from "@/lib/eintopf";
 import type { MenuItem } from "@/lib/menu-store";
 
@@ -19,60 +18,16 @@ const SECTIONS: { key: MenuItem["kategorie"]; label: string; title: string; note
   { key: "eisKaltgetraenke", label: "Mit Hafermilch +0,50 €", title: "Eis-Kaltgetränke" },
 ];
 
-function formatDateRange(weekStart?: string, weekEnd?: string): string {
-  if (!weekStart) return "";
-  const start = new Date(weekStart);
-  const end = weekEnd ? new Date(weekEnd) : null;
-  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "numeric" };
-  const s = start.toLocaleDateString("de-DE", opts);
-  if (!end) return s;
-  return `${s} – ${end.toLocaleDateString("de-DE", opts)}`;
-}
-
 const MONTH_NAMES = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 
-function monthKey(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
-
-function isInCurrentMonth(item: MenuItem): boolean {
+function isInMonth(item: MenuItem, month: string): boolean {
   if (!item.weekStart) return true;
-  const current = monthKey(new Date());
-  const startMonth = item.weekStart.slice(0, 7);
-  const endMonth = (item.weekEnd ?? item.weekStart).slice(0, 7);
-  return startMonth <= current && endMonth >= current;
+  return item.weekStart.slice(0, 7) <= month && (item.weekEnd ?? item.weekStart).slice(0, 7) >= month;
 }
 
-function isInNextMonth(item: MenuItem): boolean {
-  if (!item.weekStart) return false;
-  const now = new Date();
-  const next = monthKey(new Date(now.getFullYear(), now.getMonth() + 1, 1));
-  return item.weekStart.slice(0, 7) === next;
-}
-
-function localDateKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function isActiveWeek(item: MenuItem): boolean {
-  if (!item.weekStart || !item.weekEnd) return false;
-  const todayKey = localDateKey(new Date());
-  return item.weekStart <= todayKey && todayKey <= item.weekEnd;
-}
-
-function WeekRow({ item }: { item: MenuItem }) {
-  const active = isActiveWeek(item);
-  const dateLabel = formatDateRange(item.weekStart, item.weekEnd);
-
+function MenuRow({ item, active }: { item: MenuItem; active: boolean }) {
   return (
-    <div
-      className={`flex items-start justify-between gap-4 py-3 border-b border-sand/60 last:border-b-0 group ${
-        active ? "relative" : ""
-      }`}
-    >
+    <div className="flex items-start justify-between gap-4 py-3 border-b border-sand/60 last:border-b-0 group">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           <p
@@ -88,11 +43,13 @@ function WeekRow({ item }: { item: MenuItem }) {
             </span>
           )}
         </div>
-        {dateLabel && (
-          <p className="font-dm text-xs text-espresso/70 mt-0.5 tabular-nums">{dateLabel}</p>
+        {item.kategorie === "wochenkarte" && item.weekStart && (
+          <p className="font-dm text-xs text-espresso/70 mt-0.5 tabular-nums">
+            {formatDateRange(item.weekStart, item.weekEnd)}
+          </p>
         )}
         {item.description && (
-          <p className="font-dm text-xs text-espresso/45 mt-0.5 leading-relaxed">{item.description}</p>
+          <p className="font-dm text-xs text-espresso/70 mt-0.5 leading-relaxed">{item.description}</p>
         )}
       </div>
       <span className="font-playfair text-terracotta text-sm whitespace-nowrap shrink-0 pt-0.5">
@@ -102,28 +59,13 @@ function WeekRow({ item }: { item: MenuItem }) {
   );
 }
 
-function MenuRow({ item }: { item: MenuItem }) {
-  return (
-    <div className="flex items-start justify-between gap-4 py-3 border-b border-sand/60 last:border-b-0 group">
-      <div className="min-w-0">
-        <p className="font-dm text-sm text-espresso group-hover:text-terracotta transition-colors">
-          {item.name}
-        </p>
-        {item.description && (
-          <p className="font-dm text-xs text-espresso/45 mt-0.5 leading-relaxed">{item.description}</p>
-        )}
-      </div>
-      <span className="font-playfair text-terracotta text-sm whitespace-nowrap shrink-0 pt-0.5">{item.price}</span>
-    </div>
+export function Speisekarte({ items }: { items: MenuItem[] }) {
+  const todayKey = todayInBerlin();
+  const [year, month] = todayKey.split("-").map(Number);
+  const nextMonth = month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, "0")}`;
+  const nextMonthItems = items.filter(
+    (i) => i.kategorie === "wochenkarte" && i.weekStart?.startsWith(nextMonth)
   );
-}
-
-export default function SpeisekarteClient({ items }: { items: MenuItem[] }) {
-  const now = new Date();
-  const nextMonthName = MONTH_NAMES[(now.getMonth() + 1) % 12];
-  const nextMonthItems = items.filter((i) => i.kategorie === "wochenkarte" && isInNextMonth(i));
-
-  const todayKey = localDateKey(now);
   const inSeason = isEintopfSeason(todayKey);
 
   const sectionsWithItems = SECTIONS.map((s) => ({
@@ -131,7 +73,7 @@ export default function SpeisekarteClient({ items }: { items: MenuItem[] }) {
     title: inSeason && s.key === "wochenkarte" ? "Eintöpfe" : s.title,
     items: items
       .filter((i) => i.kategorie === s.key)
-      .filter((i) => s.key !== "wochenkarte" || isInCurrentMonth(i)),
+      .filter((i) => s.key !== "wochenkarte" || isInMonth(i, todayKey.slice(0, 7))),
   })).filter((s) => s.items.length > 0 || (inSeason && s.key === "wochenkarte"));
 
   return (
@@ -139,20 +81,20 @@ export default function SpeisekarteClient({ items }: { items: MenuItem[] }) {
       {sectionsWithItems.map((section, idx) => (
         <section key={section.key}>
           <div className="py-12">
-            <AnimatedSection className="mb-6">
+            <AnimatedSection immediate={idx === 0} className="mb-6">
               <SectionLabel>{section.label}</SectionLabel>
               <h2 className="font-playfair text-3xl text-espresso">{section.title}</h2>
               <div className="w-12 h-px bg-terracotta mt-3" />
             </AnimatedSection>
 
             {section.key === "wochenkarte" && inSeason && (
-              <AnimatedSection className="max-w-2xl">
+              <AnimatedSection immediate={idx === 0} className="max-w-2xl">
                 <EintopfSeason />
               </AnimatedSection>
             )}
 
             {section.key === "wochenkarte" && !inSeason && (
-              <AnimatedSection className="mb-6">
+              <AnimatedSection immediate={idx === 0} className="mb-6">
                 <div className="flex items-start gap-3 bg-sand/40 border border-sand rounded-2xl px-6 py-5">
                   <div>
                     <p className="font-playfair text-espresso font-semibold mb-1">Frisch & wechselnd</p>
@@ -184,15 +126,11 @@ export default function SpeisekarteClient({ items }: { items: MenuItem[] }) {
             )}
 
             {!(section.key === "wochenkarte" && inSeason) && (
-              <AnimatedSection>
+              <AnimatedSection immediate={idx === 0}>
                 <div className="max-w-2xl">
-                  {section.items.map((item) =>
-                    section.key === "wochenkarte" ? (
-                      <WeekRow key={item.id} item={item} />
-                    ) : (
-                      <MenuRow key={item.id} item={item} />
-                    )
-                  )}
+                  {section.items.map((item) => (
+                    <MenuRow key={item.id} item={item} active={section.key === "wochenkarte" && isActiveWeek(item, todayKey)} />
+                  ))}
                 </div>
               </AnimatedSection>
             )}
@@ -206,12 +144,10 @@ export default function SpeisekarteClient({ items }: { items: MenuItem[] }) {
             {section.key === "wochenkarte" && nextMonthItems.length > 0 && (
               <AnimatedSection className="mt-8">
                 <div className="max-w-2xl">
-                  <p className="font-playfair text-base text-espresso/70 mb-3">Ab {nextMonthName}</p>
-                  <div className="opacity-60">
-                    {nextMonthItems.map((item) => (
-                      <WeekRow key={item.id} item={item} />
-                    ))}
-                  </div>
+                  <p className="font-playfair text-base text-espresso/70 mb-3">Ab {MONTH_NAMES[month % 12]}</p>
+                  {nextMonthItems.map((item) => (
+                    <MenuRow key={item.id} item={item} active={false} />
+                  ))}
                 </div>
               </AnimatedSection>
             )}

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { getClosedDayReason } from "@/lib/dates";
+import { useState, useSyncExternalStore } from "react";
+import { centerInView } from "@/lib/center-in-view";
+import { getClosedDayReason, todayInBerlin } from "@/lib/dates";
 
 const TIMES = [
   "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
@@ -9,7 +10,11 @@ const TIMES = [
   "15:00", "15:30", "16:00",
 ];
 
+const noSubscription = () => () => {};
+
 export default function ReservierungForm() {
+  // The page is rendered ahead of time, so "today" is only known in the browser.
+  const today = useSyncExternalStore(noSubscription, todayInBerlin, () => undefined);
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [date, setDate] = useState("");
@@ -49,15 +54,16 @@ export default function ReservierungForm() {
 
   if (status === "success") {
     return (
-      <div className="text-center py-12 space-y-4">
+      <div ref={centerInView} role="status" className="text-center py-12 space-y-4">
         <div className="w-14 h-14 rounded-full bg-sage/20 flex items-center justify-center mx-auto">
           <span className="text-2xl text-sage">✓</span>
         </div>
-        <h3 className="font-playfair text-2xl text-espresso">Anfrage gesendet</h3>
+        <h2 className="font-playfair text-2xl text-espresso">Anfrage gesendet</h2>
         <p className="font-dm text-sm text-espresso/70 max-w-xs mx-auto">
           Wir haben Ihre Reservierungsanfrage erhalten und melden uns schnellstmöglich zur Bestätigung.
         </p>
         <button
+          type="button"
           onClick={() => { setStatus("idle"); setName(""); setContact(""); setDate(""); setMessage(""); }}
           className="font-dm text-sm text-terracotta hover:underline mt-2"
         >
@@ -70,8 +76,10 @@ export default function ReservierungForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div>
-        <label className="block font-dm text-sm text-espresso/70 mb-2">Euer Name *</label>
+        <label htmlFor="reservierung-name" className="block font-dm text-sm text-espresso/70 mb-2">Euer Name *</label>
         <input
+          id="reservierung-name"
+          autoComplete="name"
           type="text"
           required
           value={name}
@@ -82,8 +90,9 @@ export default function ReservierungForm() {
         />
       </div>
       <div>
-        <label className="block font-dm text-sm text-espresso/70 mb-2">Telefon oder E-Mail *</label>
+        <label htmlFor="reservierung-kontakt" className="block font-dm text-sm text-espresso/70 mb-2">Telefon oder E-Mail *</label>
         <input
+          id="reservierung-kontakt"
           type="text"
           required
           value={contact}
@@ -95,22 +104,23 @@ export default function ReservierungForm() {
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block font-dm text-sm text-espresso/70 mb-2">Datum *</label>
+          <label htmlFor="reservierung-datum" className="block font-dm text-sm text-espresso/70 mb-2">Datum *</label>
           <input
+            id="reservierung-datum"
             type="date"
             required
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            min={new Date().toISOString().slice(0, 10)}
+            min={today}
             className={inputClass}
           />
           {closedReason && (
-            <p className="font-dm text-xs text-red-500 mt-1.5">{closedReason}</p>
+            <p role="alert" className="font-dm text-xs text-red-700 mt-1.5">{closedReason}</p>
           )}
         </div>
         <div>
-          <label className="block font-dm text-sm text-espresso/70 mb-2">Uhrzeit *</label>
-          <select value={time} onChange={(e) => setTime(e.target.value)} className={inputClass}>
+          <label htmlFor="reservierung-uhrzeit" className="block font-dm text-sm text-espresso/70 mb-2">Uhrzeit *</label>
+          <select id="reservierung-uhrzeit" value={time} onChange={(e) => setTime(e.target.value)} className={inputClass}>
             {TIMES.map((t) => (
               <option key={t} value={t}>{t} Uhr</option>
             ))}
@@ -118,8 +128,8 @@ export default function ReservierungForm() {
         </div>
       </div>
       <div>
-        <label className="block font-dm text-sm text-espresso/70 mb-2">Personenzahl *</label>
-        <select value={persons} onChange={(e) => setPersons(e.target.value)} className={inputClass}>
+        <label htmlFor="reservierung-personen" className="block font-dm text-sm text-espresso/70 mb-2">Personenzahl *</label>
+        <select id="reservierung-personen" value={persons} onChange={(e) => setPersons(e.target.value)} className={inputClass}>
           {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
             <option key={n}>{n} {n === 1 ? "Person" : "Personen"}</option>
           ))}
@@ -127,8 +137,9 @@ export default function ReservierungForm() {
         </select>
       </div>
       <div>
-        <label className="block font-dm text-sm text-espresso/70 mb-2">Nachricht (optional)</label>
+        <label htmlFor="reservierung-nachricht" className="block font-dm text-sm text-espresso/70 mb-2">Nachricht (optional)</label>
         <textarea
+          id="reservierung-nachricht"
           rows={4}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
@@ -139,7 +150,7 @@ export default function ReservierungForm() {
       </div>
 
       {status === "error" && (
-        <p className="font-dm text-sm text-red-500 text-center">{errorMsg}</p>
+        <p role="alert" className="font-dm text-sm text-red-700 text-center">{errorMsg}</p>
       )}
 
       <button
