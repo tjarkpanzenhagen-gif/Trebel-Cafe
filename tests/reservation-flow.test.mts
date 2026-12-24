@@ -20,7 +20,8 @@ function collector(failFor?: string) {
 function body(overrides: Record<string, unknown> = {}) {
   return {
     name: "Maxi Mustermann",
-    contact: "maxi@example.de",
+    email: "maxi@example.de",
+    phone: "038320 123456",
     date: OPEN_DATE,
     time: "14:00",
     persons: "4 Personen",
@@ -30,24 +31,76 @@ function body(overrides: Record<string, unknown> = {}) {
 }
 
 describe("handleReservation", () => {
-  test("sends the request to the cafe and to nobody else", async () => {
+  test("notifies the cafe and acknowledges to the guest", async () => {
     const { sent, send } = collector();
 
     const result = await handleReservation(body(), send, CONFIG);
 
     assert.equal(result.status, 200);
     assert.deepEqual(result.body, { ok: true });
-    assert.deepEqual(sent.map((m) => m.to), ["post@trebelcafe.test"]);
-    assert.match(sent[0].text, /maxi@example\.de/);
+    assert.equal(sent.length, 2);
+
+    const toCafe = sent.find((m) => m.to === "post@trebelcafe.test");
+    const toGuest = sent.find((m) => m.to === "maxi@example.de");
+    assert.ok(toCafe, "cafe notification missing");
+    assert.ok(toGuest, "guest acknowledgement missing");
+    assert.match(toCafe.text, /maxi@example\.de/);
+    assert.match(toGuest.text, /Maxi Mustermann/);
+    assert.equal(toGuest.from, CONFIG.from);
   });
 
-  test("rejects a request without a contact and sends nothing", async () => {
+  test("notifies the cafe before acknowledging to the guest", async () => {
     const { sent, send } = collector();
 
-    const result = await handleReservation(body({ contact: "" }), send, CONFIG);
+    await handleReservation(body(), send, CONFIG);
+
+    assert.equal(sent[0].to, "post@trebelcafe.test");
+  });
+
+  test("lets the guest reply straight to the cafe", async () => {
+    const { sent, send } = collector();
+
+    await handleReservation(body(), send, CONFIG);
+
+    assert.equal(sent.find((m) => m.to === "maxi@example.de")?.replyTo, "post@trebelcafe.test");
+  });
+
+  test("rejects a request without an email and sends nothing", async () => {
+    const { sent, send } = collector();
+
+    const result = await handleReservation(body({ email: "" }), send, CONFIG);
 
     assert.equal(result.status, 400);
     assert.equal(sent.length, 0);
+    assert.match("error" in result.body ? result.body.error : "", /E-Mail/);
+  });
+
+  test("rejects a malformed email and sends nothing", async () => {
+    const { sent, send } = collector();
+
+    const result = await handleReservation(body({ email: "maxi(at)example.de" }), send, CONFIG);
+
+    assert.equal(result.status, 400);
+    assert.equal(sent.length, 0);
+  });
+
+  test("accepts a request without a phone number", async () => {
+    const { sent, send } = collector();
+
+    const result = await handleReservation(body({ phone: "" }), send, CONFIG);
+
+    assert.equal(result.status, 200);
+    assert.equal(sent.length, 2);
+  });
+
+  test("still succeeds when the guest acknowledgement cannot be delivered", async () => {
+    const { sent, send } = collector("maxi@example.de");
+
+    const result = await handleReservation(body(), send, CONFIG);
+
+    assert.equal(result.status, 200);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, "post@trebelcafe.test");
   });
 
   test("reports an error when the cafe notification cannot be delivered", async () => {

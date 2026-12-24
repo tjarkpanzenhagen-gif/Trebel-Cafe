@@ -15,7 +15,7 @@ Without KV credentials the app reads and writes `data/*.json`. The seasonal them
 
 ## Where things live
 
-- `src/lib/content.ts`: contact details, opening hours, closures, buffet dates
+- `src/lib/content.ts`: contact details, opening hours, closures, buffet dates, partners
 - `src/lib/menu-store.ts`: built-in menu, merged with what the owner saves in `/admin`
 - `data/fewo.json`: apartments, their defaults and photos
 - `src/lib/store.ts`: storage (Vercel KV or local files)

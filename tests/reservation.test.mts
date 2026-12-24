@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import type { Reservation } from "@/lib/reservation";
 import {
   buildCafeNotification,
+  buildGuestAcknowledgement,
   validateReservation,
 } from "@/lib/reservation";
 import { futureWeekday, openThursday } from "./helpers.mjs";
@@ -14,7 +15,8 @@ const RUHETAG = futureWeekday(2);
 function input(overrides: Record<string, unknown> = {}) {
   return {
     name: "Maxi Mustermann",
-    contact: "maxi@example.de",
+    email: "maxi@example.de",
+    phone: "038320 123456",
     date: OPEN_DATE,
     time: "14:00",
     persons: "4 Personen",
@@ -39,16 +41,37 @@ describe("validateReservation", () => {
   test("accepts a complete request", () => {
     const data = expectAccepted();
     assert.equal(data.name, "Maxi Mustermann");
-    assert.equal(data.contact, "maxi@example.de");
+    assert.equal(data.email, "maxi@example.de");
+    assert.equal(data.phone, "038320 123456");
     assert.equal(data.time, "14:00");
   });
 
-  test("requires a way to reach the guest", () => {
-    assert.match(expectRejected({ contact: "   " }), /Telefon oder E-Mail/);
+  test("requires an email address", () => {
+    assert.match(expectRejected({ email: "" }), /E-Mail/);
   });
 
-  test("accepts a phone number as contact", () => {
-    assert.equal(expectAccepted({ contact: " 038320 123456 " }).contact, "038320 123456");
+  test("requires an email address even when a phone number is given", () => {
+    assert.match(expectRejected({ email: "   ", phone: "038320 123456" }), /E-Mail/);
+  });
+
+  test("rejects an address without an @ sign", () => {
+    assert.match(expectRejected({ email: "maxi.example.de" }), /E-Mail/);
+  });
+
+  test("rejects an address without a domain suffix", () => {
+    assert.match(expectRejected({ email: "maxi@example" }), /E-Mail/);
+  });
+
+  test("rejects an address containing a space", () => {
+    assert.match(expectRejected({ email: "ma xi@example.de" }), /E-Mail/);
+  });
+
+  test("normalises the email to lowercase without surrounding spaces", () => {
+    assert.equal(expectAccepted({ email: "  Maxi@Example.DE " }).email, "maxi@example.de");
+  });
+
+  test("accepts a request without a phone number", () => {
+    assert.equal(expectAccepted({ phone: "" }).phone, "");
   });
 
   test("requires a name", () => {
@@ -113,7 +136,8 @@ describe("validateReservation", () => {
 // keeps the expected output hand-derived and stable over time.
 const SAMPLE: Reservation = {
   name: "Maxi Mustermann",
-  contact: "038320 123456",
+  email: "maxi@example.de",
+  phone: "038320 123456",
   date: "2026-09-17",
   time: "14:00",
   persons: "4 Personen",
@@ -121,12 +145,51 @@ const SAMPLE: Reservation = {
 };
 
 describe("buildCafeNotification", () => {
-  test("carries the contact and a readable date to the cafe", () => {
+  test("carries both contact channels and a readable date to the cafe", () => {
     const mail = buildCafeNotification(SAMPLE);
+    assert.match(mail.text, /maxi@example\.de/);
     assert.match(mail.text, /038320 123456/);
     assert.match(mail.text, /Donnerstag, 17\.09\.2026/);
     assert.match(mail.text, /Bitte einen Hochstuhl/);
     assert.match(mail.subject, /Maxi Mustermann/);
     assert.match(mail.subject, /17\.09\.2026/);
+  });
+
+  test("marks a missing phone number instead of leaving a blank line", () => {
+    const mail = buildCafeNotification({ ...SAMPLE, phone: "" });
+    assert.match(mail.text, /Telefon:\s+nicht angegeben/);
+  });
+});
+
+describe("buildGuestAcknowledgement", () => {
+  test("is addressed to the guest and repeats the requested slot", () => {
+    const mail = buildGuestAcknowledgement(SAMPLE);
+    assert.equal(mail.to, "maxi@example.de");
+    assert.match(mail.text, /Donnerstag, 17\.09\.2026/);
+    assert.match(mail.text, /14:00/);
+    assert.match(mail.text, /4 Personen/);
+    assert.match(mail.text, /Maxi Mustermann/);
+  });
+
+  test("does not promise a confirmed table", () => {
+    const mail = buildGuestAcknowledgement(SAMPLE);
+    const body = `${mail.subject}\n${mail.text}`.toLowerCase();
+    for (const claim of ["bestätigt", "bestätigen wir", "reserviert für", "ist reserviert"]) {
+      assert.ok(!body.includes(claim), `guest mail must not claim "${claim}"`);
+    }
+  });
+
+  test("gives the guest a way to reach the cafe directly", () => {
+    const mail = buildGuestAcknowledgement(SAMPLE);
+    assert.match(mail.text, /trebelcafe@gmx\.de/);
+    assert.match(mail.text, /038320 649921/);
+  });
+
+  test("never repeats a name that mail clients would turn into a link", () => {
+    for (const name of ["Gewinn: bit.ly/abc", "Jetzt example.com", "https://example.com"]) {
+      const mail = buildGuestAcknowledgement({ ...SAMPLE, name });
+      assert.match(mail.text, /^Hallo,\n/);
+      assert.ok(!mail.text.includes(name));
+    }
   });
 });

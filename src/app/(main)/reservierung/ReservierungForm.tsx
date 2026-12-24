@@ -16,7 +16,8 @@ export default function ReservierungForm() {
   // The page is rendered ahead of time, so "today" is only known in the browser.
   const today = useSyncExternalStore(noSubscription, todayInBerlin, () => undefined);
   const [name, setName] = useState("");
-  const [contact, setContact] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("10:00");
   const [persons, setPersons] = useState("2 Personen");
@@ -36,7 +37,7 @@ export default function ReservierungForm() {
       const res = await fetch("/api/reservierung", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, contact, date, time, persons, message }),
+        body: JSON.stringify({ name, email, phone, date, time, persons, message }),
       });
       if (!res.ok) {
         const data = await res.json();
@@ -60,11 +61,12 @@ export default function ReservierungForm() {
         </div>
         <h2 className="font-playfair text-2xl text-espresso">Anfrage gesendet</h2>
         <p className="font-dm text-sm text-espresso/70 max-w-xs mx-auto">
-          Wir haben Ihre Reservierungsanfrage erhalten und melden uns schnellstmöglich zur Bestätigung.
+          Eine Eingangsbestätigung ist unterwegs zu Ihrer E-Mail-Adresse. Die
+          verbindliche Zusage für den Tisch schicken wir Ihnen persönlich.
         </p>
         <button
           type="button"
-          onClick={() => { setStatus("idle"); setName(""); setContact(""); setDate(""); setMessage(""); }}
+          onClick={() => { setStatus("idle"); setName(""); setEmail(""); setPhone(""); setDate(""); setMessage(""); }}
           className="font-dm text-sm text-terracotta hover:underline mt-2"
         >
           Neue Anfrage
@@ -90,15 +92,35 @@ export default function ReservierungForm() {
         />
       </div>
       <div>
-        <label htmlFor="reservierung-kontakt" className="block font-dm text-sm text-espresso/70 mb-2">Telefon oder E-Mail *</label>
+        <label htmlFor="reservierung-email" className="block font-dm text-sm text-espresso/70 mb-2">E-Mail *</label>
         <input
-          id="reservierung-kontakt"
-          type="text"
+          id="reservierung-email"
+          autoComplete="email"
+          aria-describedby="reservierung-email-hinweis"
+          type="email"
           required
-          value={contact}
-          onChange={(e) => setContact(e.target.value)}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           className={inputClass}
-          placeholder="Wie können wir euch erreichen?"
+          placeholder="name@beispiel.de"
+          maxLength={100}
+        />
+        <p id="reservierung-email-hinweis" className="font-dm text-xs text-espresso/70 mt-1.5">
+          Hierhin geht die automatische Eingangsbestätigung.
+        </p>
+      </div>
+      <div>
+        <label htmlFor="reservierung-telefon" className="block font-dm text-sm text-espresso/70 mb-2">
+          Telefon <span className="text-espresso/70">(optional)</span>
+        </label>
+        <input
+          id="reservierung-telefon"
+          autoComplete="tel"
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          className={inputClass}
+          placeholder="Für kurzfristige Rückfragen"
           maxLength={100}
         />
       </div>
